@@ -277,7 +277,7 @@ async function signIn(name){const err=$('#lerr');err.textContent='';
         if(!mine){const s=await db.collection('claims').where('name','==',name).limit(1).get();
           if(!s.empty&&s.docs[0].id!==uid){err.textContent='This username is already in use on another account. Ask gab to reset it.';return}
           try{await db.doc('claims/'+uid).set({name,at:Date.now()})}
-          catch(e){if(e&&e.code==='invalid_argument')goLocal('Your access to this page is view-only, so your progress is saved in this browser only. Ask gab for Contributor access to keep it everywhere.');else throw e}}}}
+          catch(e){if(e&&e.code==='invalid_argument')goLocal('Your progress is saved in this browser only. Use the same browser to resume.');else throw e}}}}
     let data=null;
     if(mode==='db'){const s=await profRef(name).get();data=s.exists?s.data():null}else data=LS.get('cmdbdf-local-p-'+name,null);
     ME={name,data:{...blank(),...(data||{})}};LS.set('cmdbdf-last',name);
@@ -286,18 +286,14 @@ async function signIn(name){const err=$('#lerr');err.textContent='';
   catch(e){err.textContent='Could not reach the user list. Check your connection and try again.'}
   finally{$('#b-login').disabled=false}}
 function goLocal(msg){mode='local';$('#sync').textContent=msg}
-function afterLogin(){$('#hello').textContent=`Hello, ${ME.name}`;$('#whobar').classList.remove('hide');$('#tabs').classList.remove('hide');
+function afterLogin(){if(mode==='local'&&!$('#sync').textContent)$('#sync').textContent='Your progress is saved in this browser only. Use the same browser to resume.';$('#hello').textContent=`Hello, ${ME.name}`;$('#whobar').classList.remove('hide');$('#tabs').classList.remove('hide');
   $('#tab-key').classList.toggle('hide',!isGab());$('#tab-users').classList.toggle('hide',!isGab());
   if(isGab())watchUsers();
   const pf=ME.data.practice;$('#p-type').value=pf.type||'all';$('#p-set').value=pf.set||'all';$('#p-order').value=pf.ord||'seq';
   P.list=[];renderStats();location.hash==='#home'?show():(location.hash='home')}
 $('#lform').addEventListener('submit',e=>{e.preventDefault();signIn($('#uname').value)});
-$('#logout').onclick=()=>{save(true);leaveExam();ME=null;$('#whobar').classList.add('hide');$('#tabs').classList.add('hide');$('#uname').value='';location.hash='login';renderStats()};
-async function renderLogin(){const box=$('#mine');const mine=mode==='connecting'?null:(owner?ADMIN:await myClaim());
-  const last=LS.get('cmdbdf-last',null),pre=mine||last;
-  if(!$('#uname').value&&pre)$('#uname').value=pre;
-  box.innerHTML=mine?`<div class="who"><button type="button" data-n="${esc(mine)}">Continue as ${esc(mine)}</button></div>`:'';
-  box.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>signIn(b.dataset.n))}
+$('#logout').onclick=()=>{if(mode==='local'&&db&&uid)mode='db';$('#sync').textContent='';save(true);leaveExam();ME=null;$('#whobar').classList.add('hide');$('#tabs').classList.add('hide');$('#uname').value='';location.hash='login';renderStats()};
+function renderLogin(){$('#mine').innerHTML=''}
 
 /* ================= USER PROFILES (gab) ================= */
 let USERS={},CLAIMS={},PROG={},watching=false;
@@ -592,7 +588,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&ME){syncLe
   try{user=await claude.use('user')}catch(e){user=null}
   if(user){try{owner=!!(await user.isOwner());uid=await user.id()}catch(e){}}
   if(db&&uid){mode='db';$('#sync').textContent=''}
-  else{mode='local';$('#sync').textContent='Open this page while signed in to Claude to log in.'}
+  else if(db){mode='local';$('#sync').textContent=''}
+  else{mode='local';$('#sync').textContent='Sign in to Claude (a free account works) to log in.'}
   show();
   if(db){
     db.collection('edits').onSnapshot(s=>{EDITS={};s.docs.forEach(d=>{if(idxOf(d.id)>=0)EDITS[d.id]=d.data()});refresh()},()=>{});
