@@ -120,6 +120,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.card{animation:in .18s ease-out}@keyframes in{from{opacity:.4;transform:translateY(4px)}}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header class="band" id="hdr"><div class="wrap">
@@ -131,6 +132,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <button class="tab" role="tab" data-view="practice">Practice</button>
     <button class="tab" role="tab" data-view="exam">Mock exam</button>
     <button class="tab hide" role="tab" data-view="key" id="tab-key">Answer key</button>
+    <button class="tab hide" role="tab" data-view="users" id="tab-users">User profiles</button>
   </nav>
 </div></header>
 
@@ -139,12 +141,12 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
   <!-- LOGIN -->
   <section id="v-login" class="hide"><div class="card gate">
-    <h2>Sign in to keep your scores</h2>
-    <p class="note" style="margin:0 0 14px">Pick a username once. Your scores, missed questions and unfinished exams are saved to it, so you can pick up where you left off.</p>
+    <h2>Log in</h2>
+    <p class="note" style="margin:0 0 14px">Use the username gab gave you. Your scores, missed questions and unfinished exams are saved to it, so you can pick up where you left off.</p>
     <form id="lform" autocomplete="off">
       <label class="f" for="uname">Username</label>
-      <input type="text" id="uname" maxlength="20" placeholder="e.g. maria" autocapitalize="none" spellcheck="false">
-      <div class="row" style="margin-top:12px"><button class="btn pri" type="submit" id="b-login">Log in</button><button class="btn" type="button" id="b-signup">Sign up</button></div>
+      <input type="text" id="uname" maxlength="20" placeholder="your username" autocapitalize="none" spellcheck="false">
+      <div class="row" style="margin-top:12px"><button class="btn pri" type="submit" id="b-login">Log in</button></div>
       <p class="err" id="lerr" role="alert"></p>
     </form>
     <div id="mine"></div>
@@ -168,6 +170,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
   <!-- REVIEW (a past exam) -->
   <section id="v-review" class="hide"><div id="r-body"></div></section>
+
+  <!-- USERS (gab only) -->
+  <section id="v-users" class="hide"></section>
 
   <!-- KEY (gab only) -->
   <section id="v-key" class="hide">
@@ -253,48 +258,82 @@ async function flush(){if(!ME)return;if(saving){again=true;return}saving=true;
     if($('#sync').dataset.err){$('#sync').textContent='';delete $('#sync').dataset.err}}
   catch(e){$('#sync').textContent='Your progress could not be saved just now; it will retry on your next answer.';$('#sync').dataset.err=1}
   finally{saving=false;if(again){again=false;flush()}}}
-async function myNames(){if(mode==='db'){try{const s=await db.doc('accounts/'+uid).get();return s.exists?(s.data().names||[]):[]}catch(e){return []}}
-  return LS.get('cmdbdf-local-names',[])}
-async function nameOwner(name){ // 'me' | 'other' | null
-  const mine=await myNames();if(mine.includes(name))return 'me';
-  if(mode!=='db')return null;
-  const s=await db.collection('accounts').where('names','array-contains',name).limit(1).get();
-  return s.empty?null:'other'}
+/* --- usernames: gab creates users/<name>; the first Claude account to log in claims it (claims/<uid>) --- */
 const validName=n=>/^[a-z0-9][a-z0-9_.-]{1,19}$/.test(n);
-async function signIn(name,create){const err=$('#lerr');err.textContent='';
+async function myClaim(){if(!db||!uid)return null;try{const s=await db.doc('claims/'+uid).get();return s.exists?s.data().name:null}catch(e){return null}}
+async function signIn(name){const err=$('#lerr');err.textContent='';
   name=name.trim().toLowerCase();
-  if(!validName(name)){err.textContent='Use 2 to 20 letters or numbers (dots, dashes and underscores are fine).';return}
+  if(!validName(name)){err.textContent='Type the username gab gave you.';return}
   if(mode==='connecting'){err.textContent='Still connecting, try again in a moment.';return}
+  if(!db){err.textContent='Open this page while signed in to Claude to log in.';return}
   if(name===ADMIN&&!owner){err.textContent='That username is reserved.';return}
-  $('#b-login').disabled=$('#b-signup').disabled=true;
-  try{const who=await nameOwner(name);
-    if(who==='other'){err.textContent=create?'That username is taken. Try another.':'That username belongs to someone else.';return}
-    if(!who&&!create){err.textContent=`No user called “${name}” yet. Press Sign up to create it.`;return}
-    if(who==='me'&&create){/* already yours: just log in */}
-    if(!who){const mine=await myNames();
-      if(mode==='db'){try{await db.doc('accounts/'+uid).set({names:[...mine,name],updated:Date.now()})}
-        catch(e){if(e&&e.code==='invalid_argument'){goLocal('Your access to this page is view-only, so your progress is saved in this browser only.');return signIn(name,create)}throw e}}
-      else LS.set('cmdbdf-local-names',[...mine,name])}
+  $('#b-login').disabled=true;
+  try{
+    if(name!==ADMIN){
+      const u=await db.doc('users/'+name).get();
+      if(!u.exists){err.textContent=`There’s no user called “${name}”. Check the spelling or ask gab for your username.`;return}
+      if(mode==='db'){const mine=await myClaim();
+        if(mine&&mine!==name){err.textContent=`This Claude account already logs in as “${mine}”. Ask gab to reset it if you need to switch.`;return}
+        if(!mine){const s=await db.collection('claims').where('name','==',name).limit(1).get();
+          if(!s.empty&&s.docs[0].id!==uid){err.textContent='This username is already in use on another account. Ask gab to reset it.';return}
+          try{await db.doc('claims/'+uid).set({name,at:Date.now()})}
+          catch(e){if(e&&e.code==='invalid_argument')goLocal('Your access to this page is view-only, so your progress is saved in this browser only. Ask gab for Contributor access to keep it everywhere.');else throw e}}}}
     let data=null;
     if(mode==='db'){const s=await profRef(name).get();data=s.exists?s.data():null}else data=LS.get('cmdbdf-local-p-'+name,null);
     ME={name,data:{...blank(),...(data||{})}};LS.set('cmdbdf-last',name);
     if(!data)save(true);
     afterLogin()}
-  catch(e){err.textContent='Could not reach your saved progress. Check your connection and try again.'}
-  finally{$('#b-login').disabled=$('#b-signup').disabled=false}}
+  catch(e){err.textContent='Could not reach the user list. Check your connection and try again.'}
+  finally{$('#b-login').disabled=false}}
 function goLocal(msg){mode='local';$('#sync').textContent=msg}
 function afterLogin(){$('#hello').textContent=`Hello, ${ME.name}`;$('#whobar').classList.remove('hide');$('#tabs').classList.remove('hide');
-  $('#tab-key').classList.toggle('hide',!isGab());
+  $('#tab-key').classList.toggle('hide',!isGab());$('#tab-users').classList.toggle('hide',!isGab());
+  if(isGab())watchUsers();
   const pf=ME.data.practice;$('#p-type').value=pf.type||'all';$('#p-set').value=pf.set||'all';$('#p-order').value=pf.ord||'seq';
   P.list=[];renderStats();location.hash==='#home'?show():(location.hash='home')}
-$('#lform').addEventListener('submit',e=>{e.preventDefault();signIn($('#uname').value,false)});
-$('#b-signup').onclick=()=>signIn($('#uname').value,true);
+$('#lform').addEventListener('submit',e=>{e.preventDefault();signIn($('#uname').value)});
 $('#logout').onclick=()=>{save(true);leaveExam();ME=null;$('#whobar').classList.add('hide');$('#tabs').classList.add('hide');$('#uname').value='';location.hash='login';renderStats()};
-async function renderLogin(){const box=$('#mine');const names=mode==='connecting'?[]:await myNames();
-  const last=LS.get('cmdbdf-last',null);
-  if(!$('#uname').value&&last&&names.includes(last))$('#uname').value=last;
-  box.innerHTML=names.length?`<p class="note" style="margin:16px 0 0">Your usernames on this account:</p><div class="who">${names.map(n=>`<button type="button" data-n="${esc(n)}">Continue as ${esc(n)}</button>`).join('')}</div>`:'';
-  box.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>signIn(b.dataset.n,false))}
+async function renderLogin(){const box=$('#mine');const mine=mode==='connecting'?null:(owner?ADMIN:await myClaim());
+  const last=LS.get('cmdbdf-last',null),pre=mine||last;
+  if(!$('#uname').value&&pre)$('#uname').value=pre;
+  box.innerHTML=mine?`<div class="who"><button type="button" data-n="${esc(mine)}">Continue as ${esc(mine)}</button></div>`:'';
+  box.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>signIn(b.dataset.n))}
+
+/* ================= USER PROFILES (gab) ================= */
+let USERS={},CLAIMS={},PROG={},watching=false;
+function watchUsers(){if(watching||!db)return;watching=true;
+  db.collection('users').onSnapshot(s=>{USERS={};s.docs.forEach(d=>{USERS[d.id]=d.data()});if(view()==='users')renderUsers()},()=>{});
+  db.collection('claims').onSnapshot(s=>{CLAIMS={};s.docs.forEach(d=>{const v=d.data();if(v&&v.name)CLAIMS[v.name]={uid:d.id,at:v.at}});if(view()==='users'){loadProg().then(renderUsers)}},()=>{})}
+async function loadProg(){await Promise.all(Object.entries(CLAIMS).map(async([n,c])=>{try{const s=await db.doc(`progress/${c.uid}/profiles/${n}`).get();PROG[n]=s.exists?s.data():null}catch(e){}}))}
+function userSummary(d){if(!d)return null;const S=d.stats||{},ids=Object.keys(S).filter(k=>idxOf(k)>=0),r=ids.filter(k=>S[k].last).length,H=d.history||[];
+  return {seen:ids.length,acc:ids.length?Math.round(r/ids.length*100):null,exams:H.length,best:H.length?Math.max(...H.map(h=>h.pct)):null,last:d.updated||null,running:!!(d.exam&&d.exam.state==='run')}}
+function renderUsers(){const box=$('#v-users');const names=Object.keys(USERS).sort();
+  box.innerHTML=`<div class="card"><h2>Create a user</h2>
+    <p class="note" style="margin:0 0 12px">Give the username to your friend. The first Claude account that logs in with it keeps it; use Reset login if they need to switch accounts.</p>
+    <form id="u-form" class="row" autocomplete="off"><input type="text" id="u-name" maxlength="20" placeholder="username, e.g. maria" autocapitalize="none" spellcheck="false" style="flex:1 1 180px">
+    <input type="text" id="u-note" maxlength="60" placeholder="Note (optional), e.g. Maria from ops" style="flex:2 1 220px"><button class="btn pri" type="submit">Create user</button></form>
+    <p class="err" id="u-err" role="alert"></p></div>
+    <div class="row" style="margin:24px 0 12px;justify-content:space-between"><h2 style="margin:0">Users (${names.length})</h2><button class="btn sm ghost" id="u-refresh">Refresh scores</button></div>
+    ${names.length?`<div class="card" style="padding:8px 16px"><table class="stack"><thead><tr><th>Username</th><th>Status</th><th class="n">Tried</th><th class="n">Accuracy</th><th class="n">Exams</th><th class="n">Best</th><th>Last active</th><th></th></tr></thead><tbody>
+    ${names.map(n=>{const c=CLAIMS[n],s=userSummary(PROG[n]);return `<tr><td><b>${esc(n)}</b>${USERS[n].note?`<br><span class="saving">${esc(USERS[n].note)}</span>`:''}</td>
+      <td>${c?(s&&s.running?'<span class="tag warn">Exam in progress</span>':'<span class="tag ok">In use</span>'):'<span class="tag">Not used yet</span>'}</td>
+      <td class="n">${s?s.seen+'/'+BASE.length:''}</td><td class="n">${s&&s.acc!=null?s.acc+'%':''}</td><td class="n">${s?s.exams:''}</td><td class="n">${s&&s.best!=null?s.best+'%':''}</td>
+      <td>${s&&s.last?esc(fmtDate(s.last)):''}</td>
+      <td><div class="row" style="gap:6px;justify-content:flex-end">${c?`<button class="btn sm ghost" data-reset="${esc(n)}">Reset login</button>`:''}<button class="btn sm ghost" data-del="${esc(n)}">Delete</button></div></td></tr>`}).join('')}
+    </tbody></table></div>
+    <p class="note" style="margin:10px 0 0">Reset login lets the username be used from a different Claude account. Their saved progress stays with the account that used it before.</p>`
+    :'<div class="card empty">No users yet. Create one above and send your friend the username.</div>'}`;
+  $('#u-form').addEventListener('submit',async e=>{e.preventDefault();const n=$('#u-name').value.trim().toLowerCase(),note=$('#u-note').value.trim(),er=$('#u-err');er.textContent='';
+    if(!validName(n)){er.textContent='Use 2 to 20 lowercase letters or numbers (dots, dashes and underscores are fine).';return}
+    if(n===ADMIN||USERS[n]){er.textContent='That username already exists.';return}
+    try{const d={note,created:Date.now()};await db.doc('users/'+n).set(d);USERS[n]=d;renderUsers();$('#u-name').focus()}
+    catch(e2){er.textContent='Could not create the user. Try again.'}});
+  $('#u-refresh').onclick=async()=>{$('#u-refresh').textContent='Refreshing…';await loadProg();renderUsers()};
+  box.querySelectorAll('[data-reset],[data-del]').forEach(b=>b.onclick=async()=>{
+    if(!b.dataset.c){b.dataset.c=1;b.textContent=b.dataset.del?'Click again to delete':'Click again to reset';return}
+    const n=b.dataset.reset||b.dataset.del,c=CLAIMS[n];
+    try{if(c){await db.doc('claims/'+c.uid).delete();delete CLAIMS[n];delete PROG[n]}if(b.dataset.del){await db.doc('users/'+n).delete();delete USERS[n]}renderUsers()}catch(e){$('#u-err').textContent='Could not change that user. Try again.'}})}
+
 
 /* ================= HOME ================= */
 function summary(){const S=stats(),ids=Object.keys(S).filter(k=>idxOf(k)>=0);
@@ -318,14 +357,14 @@ function renderHome(){const s=summary(),E=ME.data.exam,pf=ME.data.practice,box=$
       ${s.last?`<button class="act" data-go="retake"><strong>Retake last exam</strong><span>Same ${s.last.ids.length} questions as ${esc(fmtDate(s.last.at))} (you scored ${s.last.pct}%)</span></button>`:''}
       <button class="act" data-go="new-exam"><strong>${run?'Start a new exam':'New mock exam'}</strong><span>${run?'Discards the unfinished one':'Random questions, optional timer'}</span></button>
       ${s.missed?`<button class="act" data-go="missed"><strong>Practice my missed (${s.missed})</strong><span>Only questions you got wrong last time</span></button>`:''}
-      ${isGab()?`<button class="act admin" data-go="key"><strong>Edit answer key / exam bank</strong><span>Only you see this. Fix answers, wording and options</span></button>`:''}
+      ${isGab()?`<button class="act admin" data-go="users"><strong>User profiles</strong><span>Create usernames for friends and see their scores</span></button><button class="act admin" data-go="key"><strong>Edit answer key / exam bank</strong><span>Only you see this. Fix answers, wording and options</span></button>`:''}
     </div></div>
     <h2 style="margin:28px 0 12px">Exam history</h2>
     ${ME.data.history.length?`<div class="card" style="padding:8px 16px"><table class="stack"><thead><tr><th>Date</th><th class="n">Questions</th><th class="n">Score</th><th class="n">Wrong</th><th></th></tr></thead><tbody>
       ${ME.data.history.map((h,k)=>`<tr><td>${esc(fmtDate(h.at))}</td><td class="n">${h.ids.length}</td><td class="n"><b>${h.pct}%</b></td><td class="n">${h.ids.length-h.correct}</td><td><div class="row" style="gap:6px;justify-content:flex-end"><button class="btn sm ghost" data-rev="${k}">Review</button><button class="btn sm ghost" data-re="${k}">Retake</button></div></td></tr>`).join('')}
     </tbody></table></div>`:'<div class="card empty">No exams yet. Your finished exams appear here with their scores and the questions you missed.</div>'}`;
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;
-    if(g==='resume-exam'||g==='key'||g==='practice'){location.hash=g==='resume-exam'?'exam':g;return}
+    if(g==='resume-exam'||g==='key'||g==='users'||g==='practice'){location.hash=g==='resume-exam'?'exam':g;return}
     if(g==='new-exam'){ME.data.exam={state:'setup'};save(true);location.hash='exam';if(view()==='exam')show();return}
     if(g==='retake'){startExam(ME.data.history[0].ids,ME.data.history[0].settings);return}
     if(g==='missed'){$('#p-set').value='missed';$('#p-type').value='all';ME.data.practice.id=null;P.list=[];location.hash='practice';if(view()==='practice')show()}});
@@ -529,14 +568,14 @@ $('#d-save').onclick=async()=>{
   catch(e){$('#d-msg').textContent='Could not save. Try again.'}};
 
 /* ================= ROUTING ================= */
-const VIEWS=['login','home','practice','exam','review','key'];
-function view(){const h=location.hash.slice(1);if(!ME)return 'login';if(h==='key'&&!isGab())return 'home';return VIEWS.includes(h)&&h!=='login'?h:'home'}
+const VIEWS=['login','home','practice','exam','review','key','users'];
+function view(){const h=location.hash.slice(1);if(!ME)return 'login';if((h==='key'||h==='users')&&!isGab())return 'home';return VIEWS.includes(h)&&h!=='login'?h:'home'}
 function show(){const v=view();if(v!=='exam')leaveExam();
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.view===v));
   if(!BASE.length)return;
   if(v==='login')renderLogin();else if(v==='home')renderHome();else if(v==='practice'){if(!P.list.length)buildPractice();else renderPractice()}
-  else if(v==='exam')renderExam();else if(v==='review')renderReview();else if(v==='key'){renderKey();if(!bulkDirty)fillBulk()}
+  else if(v==='exam')renderExam();else if(v==='review')renderReview();else if(v==='key'){renderKey();if(!bulkDirty)fillBulk()}else if(v==='users'){renderUsers();loadProg().then(()=>{if(view()==='users')renderUsers()})}
   save(true)}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{location.hash=t.dataset.view});
 addEventListener('hashchange',show);
@@ -553,7 +592,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&ME){syncLe
   try{user=await claude.use('user')}catch(e){user=null}
   if(user){try{owner=!!(await user.isOwner());uid=await user.id()}catch(e){}}
   if(db&&uid){mode='db';$('#sync').textContent=''}
-  else goLocal('You are not signed in to Claude here, so your progress is saved in this browser only.');
+  else{mode='local';$('#sync').textContent='Open this page while signed in to Claude to log in.'}
   show();
   if(db){
     db.collection('edits').onSnapshot(s=>{EDITS={};s.docs.forEach(d=>{if(idxOf(d.id)>=0)EDITS[d.id]=d.data()});refresh()},()=>{});
