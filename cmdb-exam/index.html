@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMDB Data Foundations Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap">
+<style>
+/* VOICE: a calm study desk, exact and quick; the working quiz is the hero.
+   IDEA: a printed exam booklet with a marked answer key in the margin.
+   PICTURE: the live question card itself, large, at the top of each mode.
+   COLOUR and TYPE: pale pink ground, near-black ink, teal = correct key, claret = wrong; Libre Franklin 800 + 400.
+   LAYOUT: modest title strip with mode tabs, then one wide card; key list as a single column of numbered entries. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffe3dc,#1c1512);--paper:light-dark(#fff7f4,#2a201c);--ink:light-dark(#1a1817,#f3e9e4);
+--mute:light-dark(#6b5f5a,#b9aaa3);--line:light-dark(#e9c9bf,#4a3a33);--teal:light-dark(#0d7680,#4fc1c9);
+--tealbg:light-dark(#d5eeee,#123a3d);--claret:light-dark(#990f3d,#ff7aa2);--claretbg:light-dark(#f8d6df,#4a1726);
+--amber:light-dark(#8a5a00,#f0c060);--amberbg:light-dark(#fbe9c4,#3d2f10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:980px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h2{font-weight:800;font-size:22px;line-height:1.2;margin:0 0 12px}
+.sub{color:var(--mute);margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--ink);color:var(--paper)}
+.btn.teal{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.btn.ghost{border-color:var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.tab{min-height:44px;padding:8px 18px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
+.tab[aria-selected=true]{background:var(--ink);color:var(--paper)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+select,input[type=text],input[type=search],input[type=number],textarea{min-height:44px;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--paper)}
+textarea{width:100%;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,32px);box-shadow:0 2px 0 var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--mute);font-size:14px;margin-bottom:12px}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.tag.multi{background:var(--amberbg);color:var(--amber);border-color:transparent}
+.tag.tf{background:var(--tealbg);color:var(--teal);border-color:transparent}
+.tag.ok{background:var(--tealbg);color:var(--teal);border-color:transparent}
+.tag.bad{background:var(--claretbg);color:var(--claret);border-color:transparent}
+.tag.warn{background:var(--amberbg);color:var(--amber);border-color:transparent}
+.q{font-size:18px;font-weight:500;white-space:pre-wrap;margin:0 0 16px}
+.opts{display:grid;gap:8px;margin:0 0 18px;padding:0;list-style:none}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;min-height:48px}
+.opt input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--teal)}
+.opt b{flex:none;width:1.4em}
+.opt.right{border-color:var(--teal);background:var(--tealbg)}
+.opt.wrong{border-color:var(--claret);background:var(--claretbg)}
+.opt.miss{border-color:var(--teal);border-style:dashed}
+.fb{padding:12px 14px;border-radius:10px;margin:0 0 16px;font-weight:600}
+.fb.ok{background:var(--tealbg);color:var(--teal)}.fb.bad{background:var(--claretbg);color:var(--claret)}
+.fb small{display:block;font-weight:400;color:var(--ink);margin-top:4px}
+.note{font-size:14px;color:var(--mute);margin:-6px 0 16px;white-space:pre-wrap}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 14px}
+.bar i{display:block;height:100%;background:var(--teal)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px;margin-top:16px}
+.grid button{min-height:40px;border-radius:6px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-size:13px;font-variant-numeric:tabular-nums}
+.grid button.ans{background:var(--tealbg);border-color:var(--teal)}
+.grid button.flag{border-color:var(--claret);border-width:2.5px}
+.grid button.cur{background:var(--ink);color:var(--paper)}
+.grid button.r{background:var(--tealbg);border-color:var(--teal)}.grid button.w{background:var(--claretbg);border-color:var(--claret)}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:10px;align-items:center;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px}
+.mrow select{width:100%}.mrow small{grid-column:1/-1;color:var(--teal);font-weight:600}
+.mrow.right{border-color:var(--teal);background:var(--tealbg)}.mrow.wrong{border-color:var(--claret);background:var(--claretbg)}
+@media(max-width:600px){.mrow{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:clamp(44px,8vw,72px);font-weight:800;line-height:1}
+.klist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.kitem{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px}
+.kitem .q{font-size:16px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.chip{display:flex;gap:8px;align-items:flex-start;text-align:left;padding:6px 10px;border-radius:8px;border:1.5px solid var(--line);background:transparent;font-size:14px;width:100%;cursor:default}
+.chip.on{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.inline .chip{cursor:pointer}.inline .chip:hover{border-color:var(--teal)}
+.chip b{flex:none}
+.saving{font-size:13px;color:var(--mute)}
+dialog{border:none;border-radius:14px;padding:0;background:var(--paper);color:var(--ink);width:min(720px,94vw);max-height:90vh}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+.dlg{padding:20px;display:grid;gap:12px}
+.oedit{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.oedit input[type=checkbox]{width:22px;height:22px;accent-color:var(--teal)}
+label.f{display:grid;gap:4px;font-weight:600;font-size:14px}
+.status{font-size:14px;color:var(--mute);min-height:1.4em}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.hide{display:none!important}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:14px}
+@media(max-width:600px){.q{font-size:17px}.oedit{grid-template-columns:auto auto minmax(0,1fr)}.oedit .x{grid-column:3;justify-self:end}}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>CMDB Data Foundations practice</h1>
+  <p class="sub" id="stats">Loading question bank…</p>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-view="practice">Practice</button>
+    <button class="tab" role="tab" data-view="exam">Mock exam</button>
+    <button class="tab" role="tab" data-view="key">Answer key</button>
+  </nav>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+  <p class="status" id="sync"></p>
+
+  <!-- PRACTICE -->
+  <section id="v-practice" class="hide">
+    <div class="row" style="margin-bottom:14px">
+      <select id="p-type" aria-label="Question type"><option value="all">All types</option><option value="single">Choose 1</option><option value="multi">Choose 2 / 3</option><option value="match">Matching</option></select>
+      <select id="p-set" aria-label="Question set"><option value="all">All questions</option><option value="missed">My missed</option><option value="unseen">Not yet answered</option><option value="unclear">Unclear in screenshot</option><option value="edited">Edited key</option><option value="disputed">Disputed by validation</option></select>
+      <select id="p-order" aria-label="Order"><option value="seq">In order</option><option value="rand">Shuffled</option></select>
+      <button class="btn sm ghost" id="p-resetstats">Reset my progress</button>
+    </div>
+    <div id="p-card"></div>
+  </section>
+
+  <!-- EXAM -->
+  <section id="v-exam" class="hide"><div id="e-body"></div></section>
+
+  <!-- KEY -->
+  <section id="v-key" class="hide">
+    <div class="row" style="margin-bottom:12px">
+      <input type="search" id="k-q" placeholder="Search questions and options" style="flex:1 1 240px" aria-label="Search">
+      <select id="k-set" aria-label="Filter"><option value="all">All</option><option value="unclear">Unclear in screenshot</option><option value="edited">Edited</option><option value="disputed">Disputed</option><option value="uncertain">Validation uncertain</option><option value="verified">Verified</option><option value="repeat">Repeated in screenshots</option></select>
+      <label class="row" style="gap:6px;font-weight:600"><input type="checkbox" id="k-inline" style="width:20px;height:20px;accent-color:var(--teal)"> Click options to set answer</label>
+    </div>
+    <details class="card" style="margin-bottom:14px;padding:6px 18px">
+      <summary>Edit the whole answer key as text</summary>
+      <p class="note" style="margin:0 0 8px">One line per question: number, equals sign, letters. Change any letters and press Apply; only lines that differ are saved. Matching questions are edited one at a time with Edit question.</p>
+      <textarea id="k-bulk" rows="12" class="mono" spellcheck="false"></textarea>
+      <div class="row" style="margin:10px 0 14px"><button class="btn pri sm" id="k-apply">Apply changes</button><button class="btn sm ghost" id="k-copy">Copy</button><button class="btn sm ghost" id="k-refill">Reload from key</button><span class="saving" id="k-bulkmsg"></span></div>
+    </details>
+    <p class="note" id="k-count"></p>
+    <ol class="klist" id="k-list"></ol>
+  </section>
+</div></main>
+
+<dialog id="dlg"><form class="dlg" id="dform" method="dialog">
+  <h2 id="d-title">Edit question</h2>
+  <label class="f">Question<textarea id="d-q" rows="4"></textarea></label>
+  <div id="d-mwrap" class="hide"><label class="f">Items to drag, one per line (include unused ones)<textarea id="d-items" rows="5"></textarea></label>
+    <div style="font-weight:600;font-size:14px;margin:10px 0 6px">Descriptions and the correct item for each</div><div id="d-pairs" style="display:grid;gap:8px"></div>
+    <button type="button" class="btn sm ghost" id="d-padd" style="margin-top:8px">Add description</button></div>
+  <div id="d-cwrap"><div style="font-weight:600;font-size:14px;margin-bottom:6px">Options: tick the correct answer(s)</div><div id="d-opts" style="display:grid;gap:8px"></div>
+  <button type="button" class="btn sm ghost" id="d-add" style="margin-top:8px">Add option</button>
+  </div>
+  <label class="f" id="d-chwrap">How many to choose<select id="d-choose"><option>1</option><option>2</option><option>3</option></select></label>
+  <label class="f">Note or explanation<textarea id="d-note" rows="2"></textarea></label>
+  <p class="saving" id="d-orig"></p>
+  <div class="row"><button type="button" class="btn pri" id="d-save">Save</button><button type="button" class="btn ghost" id="d-cancel">Cancel</button><button type="button" class="btn ghost" id="d-reset">Reset to screenshot</button></div>
+  <p class="status" id="d-msg"></p>
+</form></dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let BASE=[],EDITS={},VAL={},db=null,canWrite=true;
+let stats=LS.get('cmdbdf-stats',{});
+const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+const sortL=a=>[...a].sort();
+
+function Q(i){const b=BASE[i],e=EDITS[b.id];if(!e)return b;
+  return {...b,question:e.question??b.question,options:e.options??b.options,answer:e.answer??b.answer,items:e.items??b.items,pairs:e.pairs??b.pairs,choose:e.choose??b.choose,note:e.note??b.note,edited:true}}
+function typeOf(q){return q.type==='match'?'match':q.type==='tf'?'tf':(q.choose>1?'multi':'single')}
+function isRight(q,p){return q.type==='match'?q.pairs.every((pr,k)=>p[k]===pr.item):sameSet(sortL(p),sortL(q.answer))}
+const filled=p=>p.some(Boolean);
+function typeTag(q){const t=typeOf(q);return t==='match'?`<span class="tag tf">Matching · ${q.pairs.length}</span>`:t==='tf'?'<span class="tag tf">True / false</span>':t==='multi'?`<span class="tag multi">Choose ${q.choose}</span>`:'<span class="tag">Choose 1</span>'}
+function valTag(q){const v=VAL[q.id];let s='';
+  if(q.unclear)s+='<span class="tag warn">Unclear in screenshot</span>';
+  if(q.edited)s+='<span class="tag">Key edited</span>';
+  if(v){if(v.status==='verified')s+='<span class="tag ok">Verified</span>';
+    else if(v.status==='disputed')s+=`<span class="tag bad">Disputed${v.suggest&&v.suggest.length?': suggests '+esc(v.suggest.join(', ')):''}</span>`;
+    else if(v.status==='uncertain')s+='<span class="tag warn">Validation uncertain</span>'}
+  if(q.pages&&q.pages.length>1)s+=`<span class="tag">Seen ${q.pages.length}× (pages ${q.pages.join(', ')})</span>`;
+  return s}
+function inSet(i,set){const q=Q(i),v=VAL[q.id],st=stats[q.id];
+  switch(set){case'missed':return st&&st.last===false;case'unseen':return !st;case'unclear':return !!q.unclear;case'edited':return !!q.edited;
+    case'disputed':return v&&v.status==='disputed';case'uncertain':return v&&v.status==='uncertain';case'verified':return v&&v.status==='verified';case'repeat':return q.pages&&q.pages.length>1;default:return true}}
+function record(q,ok){const s=stats[q.id]||{n:0,c:0};s.n++;if(ok)s.c++;s.last=ok;stats[q.id]=s;LS.set('cmdbdf-stats',stats)}
+
+function renderStats(){const n=BASE.length;if(!n)return;
+  const m=BASE.filter((b,i)=>typeOf(Q(i))==='multi').length,t=BASE.filter(b=>b.type==='match').length;
+  const seen=Object.keys(stats).filter(k=>BASE.some(b=>b.id===k)).length;
+  const ed=Object.keys(EDITS).length,ver=Object.values(VAL).length;
+  $('#stats').textContent=`${n} questions from your screenshots: ${n-m-t} choose one, ${m} choose two or three, ${t} matching. You have answered ${seen}. ${ed} key edit${ed===1?'':'s'}.${ver?` Validation checked ${ver}.`:' Answers not yet validated.'}`}
+
+/* ---------- question card (shared) ---------- */
+function optList(q,name,picked,reveal,disabled){
+  if(q.type==='match'){const its=[...q.items].sort((a,b)=>a.localeCompare(b));
+    return `<div class="opts">${q.pairs.map((pr,k)=>{const v=picked[k]||'',ok=v===pr.item;const c=reveal?(ok?'right':'wrong'):'';
+      return `<div class="mrow ${c}"><span>${esc(pr.target)}</span><select data-m="${name}" aria-label="Match for: ${esc(pr.target)}" ${disabled?'disabled':''}><option value="">Choose…</option>${its.map(it=>`<option ${it===v?'selected':''}>${esc(it)}</option>`).join('')}</select>${reveal&&!ok?`<small>Key: ${esc(pr.item)}</small>`:''}</div>`}).join('')}</div>`}
+  const multi=typeOf(q)==='multi';
+  return `<ul class="opts">${q.options.map(o=>{const on=picked.includes(o.key),ok=q.answer.includes(o.key);
+    let c='';if(reveal){if(on&&ok)c='right';else if(on&&!ok)c='wrong';else if(ok)c='miss'}
+    return `<li><label class="opt ${c}"><input type="${multi?'checkbox':'radio'}" name="${name}" value="${esc(o.key)}" ${on?'checked':''} ${disabled?'disabled':''}><b>${esc(o.key)}.</b><span>${esc(o.text)}</span></label></li>`}).join('')}</ul>`}
+function readPicked(root,name){const sel=root.querySelectorAll(`select[data-m="${name}"]`);if(sel.length)return [...sel].map(x=>x.value);return [...root.querySelectorAll(`input[name="${name}"]:checked`)].map(x=>x.value)}
+function limitChecks(root,name,max){root.querySelectorAll(`input[name="${name}"]`).forEach(inp=>inp.addEventListener('change',()=>{
+  if(inp.type!=='checkbox')return;const on=root.querySelectorAll(`input[name="${name}"]:checked`);if(on.length>max)inp.checked=false}))}
+function feedback(q,picked){const ok=isRight(q,picked),v=VAL[q.id];
+  let extra='';if(v&&v.why)extra=`<small>${v.status==='disputed'?'Validation note: ':''}${esc(v.why)}</small>`;
+  return `<div class="fb ${ok?'ok':'bad'}">${ok?'Correct.':q.type==='match'?'Not quite. The key is shown under each row you missed.':'Not quite. Key: '+esc(sortL(q.answer).join(', '))}${extra}</div>`}
+
+/* ---------- PRACTICE ---------- */
+let P={list:[],pos:0,picked:[],checked:false};
+function buildPractice(keep){const type=$('#p-type').value,set=$('#p-set').value,ord=$('#p-order').value;
+  const cur=P.list[P.pos];
+  let l=BASE.map((b,i)=>i).filter(i=>(type==='all'||typeOf(Q(i))===type)&&inSet(i,set));
+  if(ord==='rand')l=shuffle(l);
+  P.list=l;P.pos=keep&&cur!=null&&l.includes(cur)?l.indexOf(cur):0;P.picked=[];P.checked=false;
+  LS.set('cmdbdf-pf',{type,set,ord});renderPractice()}
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function renderPractice(){const box=$('#p-card');
+  if(!BASE.length){box.innerHTML='<div class="card empty">Loading…</div>';return}
+  if(!P.list.length){box.innerHTML='<div class="card empty">No questions match this filter.</div>';return}
+  const i=P.list[P.pos],q=Q(i),st=stats[q.id];
+  box.innerHTML=`<div class="card">
+    <div class="meta"><span>Question ${P.pos+1} of ${P.list.length}</span><span>#${i+1} · screenshot page ${q.pages.join(', ')}</span>${typeTag(q)}${valTag(q)}${st?`<span>You: ${st.c}/${st.n}</span>`:''}</div>
+    <div class="bar"><i style="width:${(P.pos+1)/P.list.length*100}%"></i></div>
+    <p class="q">${esc(q.question)}</p>
+    ${optList(q,'pq',P.picked,P.checked,P.checked)}
+    ${P.checked?feedback(q,P.picked):''}
+    ${P.checked&&q.note?`<p class="note">${esc(q.note)}</p>`:''}
+    <div class="row">
+      <button class="btn" id="p-prev" ${P.pos?'':'disabled'}>Previous</button>
+      ${P.checked?'<button class="btn pri" id="p-next">Next</button>':'<button class="btn teal" id="p-check">Check answer</button>'}
+      ${P.checked?'':'<button class="btn ghost" id="p-skip">Skip</button>'}
+      <button class="btn ghost" id="p-edit">Edit answer key</button>
+    </div></div>`;
+  limitChecks(box,'pq',q.choose);
+  box.querySelectorAll('input[name=pq],select[data-m=pq]').forEach(x=>x.addEventListener('change',()=>{P.picked=readPicked(box,'pq')}));
+  $('#p-prev').onclick=()=>{P.pos--;P.picked=[];P.checked=false;renderPractice()};
+  const nx=()=>{if(P.pos<P.list.length-1){P.pos++;P.picked=[];P.checked=false;renderPractice()}else{box.innerHTML=`<div class="card empty"><p class="big">${score(P.list)}</p><p>End of this set. Your accuracy on these questions.</p><button class="btn pri" id="p-again">Start again</button></div>`;$('#p-again').onclick=()=>buildPractice(false)}};
+  if($('#p-next'))$('#p-next').onclick=nx;
+  if($('#p-skip'))$('#p-skip').onclick=nx;
+  if($('#p-check'))$('#p-check').onclick=()=>{P.picked=readPicked(box,'pq');if(!filled(P.picked))return;
+    P.checked=true;record(q,isRight(q,P.picked));renderStats();renderPractice()};
+  $('#p-edit').onclick=()=>openEditor(i);
+  LS.set('cmdbdf-ppos',{id:q.id})}
+function score(list){let n=0,c=0;list.forEach(i=>{const s=stats[BASE[i].id];if(s){n++;if(s.last)c++}});return n?Math.round(c/n*100)+'%':'–'}
+
+/* ---------- EXAM ---------- */
+let E=LS.get('cmdbdf-exam',null),tick=null;
+function saveE(){LS.set('cmdbdf-exam',E)}
+function renderExam(){const b=$('#e-body');clearInterval(tick);
+  if(!E||E.state==='setup'){const s=LS.get('cmdbdf-esetup',{n:60,min:90,type:'all'});
+    b.innerHTML=`<div class="card"><h2>Set up a mock exam</h2>
+      <p class="note" style="margin:0 0 14px">Questions are drawn at random from the bank and scored against the current answer key, including your edits.</p>
+      <div class="row" style="margin-bottom:16px">
+        <label class="f">Questions<select id="e-n">${[20,40,60,90,'all'].map(v=>`<option value="${v}" ${String(s.n)===String(v)?'selected':''}>${v==='all'?'All':v}</option>`).join('')}</select></label>
+        <label class="f">Time limit (minutes, 0 = none)<input type="number" id="e-min" min="0" max="600" value="${s.min}"></label>
+        <label class="f">Types<select id="e-type"><option value="all">All</option><option value="single">Choose 1</option><option value="multi">Choose 2 / 3</option><option value="match">Matching</option></select></label>
+      </div><button class="btn teal" id="e-start">Start exam</button></div>`;
+    $('#e-type').value=s.type;
+    $('#e-start').onclick=()=>{const n=$('#e-n').value,min=Math.max(0,+$('#e-min').value||0),type=$('#e-type').value;LS.set('cmdbdf-esetup',{n,min,type});
+      let pool=BASE.map((x,i)=>i).filter(i=>type==='all'||typeOf(Q(i))===type);pool=shuffle(pool);if(n!=='all')pool=pool.slice(0,+n);
+      E={state:'run',ids:pool.map(i=>BASE[i].id),ans:{},flag:{},pos:0,end:min?Date.now()+min*60000:0};saveE();renderExam()};return}
+  const idx=E.ids.map(id=>BASE.findIndex(x=>x.id===id)).filter(i=>i>=0);
+  if(E.state==='run'){const i=idx[E.pos],q=Q(i),picked=E.ans[q.id]||[];
+    const done=Object.keys(E.ans).filter(k=>filled(E.ans[k]||[])).length;
+    b.innerHTML=`<div class="card">
+      <div class="meta"><span>Question ${E.pos+1} of ${idx.length}</span>${typeTag(q)}<span>${done} answered</span><span id="e-clock" style="margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums"></span></div>
+      <p class="q">${esc(q.question)}</p>${optList(q,'eq',picked,false,false)}
+      <div class="row"><button class="btn" id="e-prev" ${E.pos?'':'disabled'}>Previous</button><button class="btn pri" id="e-next" ${E.pos<idx.length-1?'':'disabled'}>Next</button>
+      <button class="btn ghost" id="e-flag">${E.flag[q.id]?'Unflag':'Flag for review'}</button><button class="btn teal" id="e-submit" style="margin-left:auto">Submit exam</button></div>
+      <div class="grid">${idx.map((j,k)=>{const id=BASE[j].id;return `<button data-k="${k}" class="${filled(E.ans[id]||[])?'ans':''} ${E.flag[id]?'flag':''} ${k===E.pos?'cur':''}" aria-label="Question ${k+1}">${k+1}</button>`}).join('')}</div>
+      <div id="e-confirm"></div></div>`;
+    limitChecks(b,'eq',q.choose);
+    b.querySelectorAll('input[name=eq],select[data-m=eq]').forEach(x=>x.addEventListener('change',()=>{E.ans[q.id]=readPicked(b,'eq');saveE();
+      const g=b.querySelector(`.grid button[data-k="${E.pos}"]`);g.classList.toggle('ans',filled(E.ans[q.id]))}));
+    $('#e-prev').onclick=()=>{E.pos--;saveE();renderExam()};$('#e-next').onclick=()=>{E.pos++;saveE();renderExam()};
+    $('#e-flag').onclick=()=>{E.flag[q.id]=!E.flag[q.id];saveE();renderExam()};
+    b.querySelectorAll('.grid button').forEach(g=>g.onclick=()=>{E.pos=+g.dataset.k;saveE();renderExam()});
+    $('#e-submit').onclick=()=>{const left=idx.length-done;$('#e-confirm').innerHTML=`<div class="fb bad" style="margin-top:16px">${left?left+' question'+(left>1?'s are':' is')+' unanswered. ':''}Submit now?<div class="row" style="margin-top:8px"><button class="btn pri sm" id="e-yes">Submit</button><button class="btn sm ghost" id="e-no">Keep going</button></div></div>`;
+      $('#e-yes').onclick=finish;$('#e-no').onclick=()=>$('#e-confirm').innerHTML=''};
+    const clk=()=>{if(!E.end){$('#e-clock').textContent='';return}const ms=E.end-Date.now();if(ms<=0){finish();return}
+      const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);$('#e-clock').textContent=`${m}:${String(s).padStart(2,'0')} left`};
+    clk();tick=setInterval(clk,1000);return}
+  // results
+  let c=0;const rows=idx.map((i,k)=>{const q=Q(i),p=E.ans[q.id]||[],ok=isRight(q,p);if(ok)c++;return {i,k,q,p,ok}});
+  const pct=Math.round(c/idx.length*100),wrong=rows.filter(r=>!r.ok);
+  b.innerHTML=`<div class="card"><div class="row" style="align-items:flex-end;gap:20px"><p class="big" style="margin:0">${pct}%</p><p style="margin:0">${c} of ${idx.length} correct against the current key.</p></div>
+    <div class="grid">${rows.map(r=>`<button data-k="${r.k}" class="${r.ok?'r':'w'}" aria-label="Question ${r.k+1} ${r.ok?'correct':'wrong'}">${r.k+1}</button>`).join('')}</div>
+    <div class="row" style="margin-top:16px"><button class="btn teal" id="e-new">New exam</button><button class="btn ghost" id="e-all">${E.showAll?'Show wrong only':'Show all answers'}</button></div></div>
+    <h2 style="margin:24px 0 12px">${E.showAll?'All questions':wrong.length?'Questions to review':'Nothing to review'}</h2>
+    <ol class="klist">${(E.showAll?rows:wrong).map(r=>`<li class="kitem" id="er-${r.k}"><div class="meta"><span>Exam Q${r.k+1} · bank #${r.i+1}</span>${typeTag(r.q)}${valTag(r.q)}</div>
+      <p class="q">${esc(r.q.question)}</p>${optList(r.q,'er'+r.k,r.p,true,true)}${r.q.note?`<p class="note">${esc(r.q.note)}</p>`:''}${VAL[r.q.id]&&VAL[r.q.id].why?`<p class="note">${esc(VAL[r.q.id].why)}</p>`:''}
+      <button class="btn sm ghost" data-edit="${r.i}">Edit answer key</button></li>`).join('')}</ol>`;
+  $('#e-new').onclick=()=>{E={state:'setup'};saveE();renderExam()};
+  $('#e-all').onclick=()=>{E.showAll=!E.showAll;saveE();renderExam()};
+  b.querySelectorAll('.grid button').forEach(g=>g.onclick=()=>{const t=document.getElementById('er-'+g.dataset.k);if(t)t.scrollIntoView({behavior:'smooth'})});
+  b.querySelectorAll('[data-edit]').forEach(x=>x.onclick=()=>openEditor(+x.dataset.edit))}
+function finish(){clearInterval(tick);const idx=E.ids.map(id=>BASE.findIndex(x=>x.id===id)).filter(i=>i>=0);
+  idx.forEach(i=>{const q=Q(i);const p=E.ans[q.id]||[];if(filled(p))record(q,isRight(q,p))});
+  E.state='done';saveE();renderStats();renderExam()}
+
+/* ---------- KEY ---------- */
+function renderKey(){const term=$('#k-q').value.trim().toLowerCase(),set=$('#k-set').value,inline=$('#k-inline').checked;
+  const l=BASE.map((b,i)=>i).filter(i=>{if(!inSet(i,set))return false;if(!term)return true;const q=Q(i);
+    return (q.question+' '+q.options.map(o=>o.text).join(' ')).toLowerCase().includes(term)});
+  $('#k-count').textContent=`Showing ${l.length} of ${BASE.length}. Teal options are the current answer key.`;
+  $('#k-list').className='klist'+(inline?' inline':'');
+  $('#k-list').innerHTML=l.length?l.map(i=>{const q=Q(i),v=VAL[q.id];return `<li class="kitem" data-i="${i}"><div class="meta"><b style="color:var(--ink)">#${i+1}</b><span>page ${q.pages.join(', ')}</span>${typeTag(q)}${valTag(q)}<span class="saving" data-s="${i}"></span></div>
+    <p class="q">${esc(q.question)}</p>
+    ${q.type==='match'?`<ul class="chips">${q.pairs.map(pr=>`<li style="width:100%"><span class="chip on" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><span>${esc(pr.target)}</span><b style="flex:auto">→ ${esc(pr.item)}</b></span></li>`).join('')}</ul>${q.items.filter(it=>!q.pairs.some(p=>p.item===it)).length?`<p class="note" style="margin:6px 0 0">Not used: ${esc(q.items.filter(it=>!q.pairs.some(p=>p.item===it)).join(', '))}</p>`:''}`:''}
+    <ul class="chips">${q.options.map(o=>`<li style="width:100%"><button class="chip ${q.answer.includes(o.key)?'on':''}" data-i="${i}" data-k="${esc(o.key)}" ${inline?'':'tabindex="-1"'}><b>${esc(o.key)}</b><span>${esc(o.text)}</span></button></li>`).join('')}</ul>
+    ${q.note?`<p class="note" style="margin:8px 0 0">${esc(q.note)}</p>`:''}
+    ${v&&v.why?`<p class="note" style="margin:8px 0 0">Validation: ${esc(v.why)}</p>`:''}
+    <div class="row" style="margin-top:10px"><button class="btn sm ghost" data-edit="${i}">Edit question</button>${v&&v.status==='disputed'&&v.suggest&&!sameSet(sortL(v.suggest),sortL(q.answer))?`<button class="btn sm teal" data-apply="${i}">Use suggested ${esc(v.suggest.join(', '))}</button>`:''}${q.edited?`<button class="btn sm ghost" data-undo="${i}">Reset to screenshot</button>`:''}</div></li>`}).join(''):'<li class="empty">Nothing matches.</li>'}
+let bulkDirty=false;
+function fillBulk(){bulkDirty=false;$('#k-bulk').value=BASE.map((b,i)=>b.type==='match'?null:`${i+1} = ${sortL(Q(i).answer).join(',')}`).filter(Boolean).join('\n');$('#k-bulkmsg').textContent=''}
+$('#k-list').addEventListener('click',async ev=>{const t=ev.target.closest('button');if(!t)return;
+  if(t.dataset.edit!=null){openEditor(+t.dataset.edit);return}
+  if(t.dataset.undo!=null){await saveEdit(+t.dataset.undo,null);return}
+  if(t.dataset.apply!=null){const i=+t.dataset.apply;await saveEdit(i,{answer:sortL(VAL[BASE[i].id].suggest)});return}
+  if(t.classList.contains('chip')&&t.dataset.k&&$('#k-inline').checked){const i=+t.dataset.i,q=Q(i),k=t.dataset.k;let a=[...q.answer];
+    if(q.choose===1)a=[k];else a=a.includes(k)?a.filter(x=>x!==k):[...a,k];
+    const s=document.querySelector(`[data-s="${i}"]`);if(s)s.textContent='Saving…';await saveEdit(i,{answer:sortL(a)})}});
+
+/* ---------- edits storage ---------- */
+async function saveEdit(i,patch){const b=BASE[i];let next=null;
+  if(patch){const cur=EDITS[b.id]||{};next={...cur,...patch,at:new Date().toISOString()};
+    // drop fields equal to original
+    if(next.answer&&sameSet(sortL(next.answer),sortL(b.answer)))delete next.answer;
+    if(next.question===b.question)delete next.question;
+    if(next.note===(b.note||''))delete next.note;
+    if(next.choose===b.choose)delete next.choose;
+    if(next.options&&JSON.stringify(next.options)===JSON.stringify(b.options))delete next.options;
+    if(next.items&&JSON.stringify(next.items)===JSON.stringify(b.items))delete next.items;
+    if(next.pairs&&JSON.stringify(next.pairs)===JSON.stringify(b.pairs))delete next.pairs;
+    if(b.type==='match')delete next.choose;
+    if(!['answer','question','options','note','choose','items','pairs'].some(k=>k in next))next=null}
+  const prev=EDITS[b.id];if(next)EDITS[b.id]=next;else delete EDITS[b.id];refresh();
+  try{if(db){const ref=db.collection('edits').doc(b.id);if(next)await ref.set(next);else await ref.delete()}else LS.set('cmdbdf-edits',EDITS);
+    setSync()}catch(e){if(prev)EDITS[b.id]=prev;else delete EDITS[b.id];refresh();
+    $('#sync').textContent=e&&e.code==='invalid_argument'?'You can view this key but not change it.':'Could not save that change. Try again.';throw e}}
+async function bulkApply(){const lines=$('#k-bulk').value.split('\n');const todo=[];let bad=0;
+  for(const ln of lines){const m=ln.match(/^\s*#?(\d+)\s*[=:]\s*([A-Za-z ,]*)$/);if(!ln.trim())continue;if(!m){bad++;continue}
+    const i=+m[1]-1;if(!BASE[i]||BASE[i].type==='match'){bad++;continue}const q=Q(i);const keys=q.options.map(o=>o.key);
+    const a=[...new Set(m[2].toUpperCase().split(/[\s,]+/).filter(Boolean))];if(!a.length||a.some(x=>!keys.includes(x))){bad++;continue}
+    if(!sameSet(sortL(a),sortL(q.answer)))todo.push([i,sortL(a)])}
+  $('#k-bulkmsg').textContent=`Saving ${todo.length} change${todo.length===1?'':'s'}…`;let ok=0;
+  for(const [i,a] of todo){try{await saveEdit(i,{answer:a});ok++}catch(e){}}
+  bulkDirty=false;fillBulk();$('#k-bulkmsg').textContent=`Saved ${ok} change${ok===1?'':'s'}.${bad?` ${bad} line${bad===1?' was':'s were'} skipped (bad number or letters).`:''}`}
+$('#k-apply').onclick=bulkApply;$('#k-bulk').addEventListener('input',()=>{bulkDirty=true});$('#k-refill').onclick=fillBulk;
+$('#k-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#k-bulk').value);$('#k-bulkmsg').textContent='Copied.'}catch(e){$('#k-bulkmsg').textContent='Copy was blocked; select the text and copy it.'}};
+
+/* ---------- editor dialog ---------- */
+let D=null;
+function openEditor(i){const q=Q(i),b=BASE[i];const mt=b.type==='match';D={i,mt,options:q.options.map(o=>({...o})),answer:[...q.answer],pairs:mt?q.pairs.map(p=>({...p})):[]};
+  $('#d-mwrap').classList.toggle('hide',!mt);$('#d-cwrap').classList.toggle('hide',mt);$('#d-chwrap').classList.toggle('hide',mt);if(mt){$('#d-items').value=q.items.join('\n');drawPairs()}
+  $('#d-title').textContent=`Edit question #${i+1}`;$('#d-q').value=q.question;$('#d-note').value=q.note||'';$('#d-choose').value=String(q.choose);
+  $('#d-orig').textContent=`${mt?'Matching question':'Screenshot key: '+(sortL(b.answer).join(', ')||'none')} · page ${b.pages.join(', ')}${q.edited?' · currently edited':''}`;$('#d-msg').textContent='';
+  $('#d-reset').disabled=!q.edited||!canWrite;$('#d-save').disabled=!canWrite;drawOpts();$('#dlg').showModal()}
+function itemsList(){return [...new Set($('#d-items').value.split('\n').map(x=>x.trim()).filter(Boolean))]}
+function drawPairs(){const its=itemsList();$('#d-pairs').innerHTML=D.pairs.map((p,k)=>`<div class="oedit" style="grid-template-columns:minmax(0,1fr) minmax(0,220px) auto"><input type="text" data-pt="${k}" value="${esc(p.target)}" aria-label="Description ${k+1}"><select data-pi="${k}" aria-label="Correct item ${k+1}"><option value="">Choose…</option>${its.map(it=>`<option ${it===p.item?'selected':''}>${esc(it)}</option>`).join('')}</select><button type="button" class="btn sm ghost x" data-px="${k}">Remove</button></div>`).join('')}
+$('#d-items').addEventListener('change',drawPairs);
+$('#d-pairs').addEventListener('input',e=>{const t=e.target;if(t.dataset.pt!=null)D.pairs[+t.dataset.pt].target=t.value;if(t.dataset.pi!=null)D.pairs[+t.dataset.pi].item=t.value});
+$('#d-pairs').addEventListener('click',e=>{const t=e.target.closest('[data-px]');if(!t)return;D.pairs.splice(+t.dataset.px,1);drawPairs()});
+$('#d-padd').onclick=()=>{D.pairs.push({target:'',item:''});drawPairs()};
+function drawOpts(){$('#d-opts').innerHTML=D.options.map((o,k)=>`<div class="oedit"><input type="checkbox" data-c="${k}" ${D.answer.includes(o.key)?'checked':''} aria-label="Option ${esc(o.key)} is correct"><b>${esc(o.key)}</b><input type="text" data-t="${k}" value="${esc(o.text)}" aria-label="Option ${esc(o.key)} text"><button type="button" class="btn sm ghost x" data-x="${k}">Remove</button></div>`).join('')}
+$('#d-opts').addEventListener('input',e=>{const t=e.target;if(t.dataset.t!=null)D.options[+t.dataset.t].text=t.value;
+  if(t.dataset.c!=null){const key=D.options[+t.dataset.c].key;D.answer=t.checked?[...D.answer,key]:D.answer.filter(x=>x!==key)}});
+$('#d-opts').addEventListener('click',e=>{const t=e.target.closest('[data-x]');if(!t)return;const k=+t.dataset.x,key=D.options[k].key;
+  D.options.splice(k,1);D.answer=D.answer.filter(x=>x!==key);
+  const map={};D.options.forEach((o,j)=>{const nk=String.fromCharCode(65+j);map[o.key]=nk;o.key=nk});D.answer=D.answer.map(x=>map[x]).filter(Boolean);drawOpts()});
+$('#d-add').onclick=()=>{D.options.push({key:String.fromCharCode(65+D.options.length),text:''});drawOpts()};
+$('#d-cancel').onclick=()=>$('#dlg').close();
+$('#d-reset').onclick=async()=>{try{await saveEdit(D.i,null);$('#dlg').close()}catch(e){$('#d-msg').textContent='Could not reset.'}};
+$('#d-save').onclick=async()=>{
+  if(D.mt){const its=itemsList();const pairs=D.pairs.map(p=>({target:p.target.trim(),item:p.item}));
+    if(!pairs.length||pairs.some(p=>!p.target||!p.item||!its.includes(p.item))){$('#d-msg').textContent='Every description needs text and an item from the list.';return}
+    try{$('#d-msg').textContent='Saving…';await saveEdit(D.i,{question:$('#d-q').value.trim(),items:its,pairs,note:$('#d-note').value.trim()});$('#dlg').close()}catch(e){$('#d-msg').textContent='Could not save. Try again.'}return}
+  const choose=+$('#d-choose').value;
+  if(!D.answer.length){$('#d-msg').textContent='Tick at least one correct option.';return}
+  if(D.options.some(o=>!o.text.trim())){$('#d-msg').textContent='Fill in or remove empty options.';return}
+  if(D.answer.length!==choose)$('#d-choose').value=String(Math.min(3,D.answer.length));
+  try{$('#d-msg').textContent='Saving…';await saveEdit(D.i,{question:$('#d-q').value.trim(),options:D.options.map(o=>({key:o.key,text:o.text.trim()})),answer:sortL(D.answer),choose:+$('#d-choose').value,note:$('#d-note').value.trim()});$('#dlg').close()}
+  catch(e){$('#d-msg').textContent='Could not save. Try again.'}};
+
+/* ---------- routing / refresh ---------- */
+const VIEWS=['practice','exam','key'];
+function view(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:'practice'}
+function show(){const v=view();VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.view===v));
+  if(v==='exam')renderExam();else clearInterval(tick);if(v==='key'){renderKey();if(!bulkDirty)fillBulk()}}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{location.hash=t.dataset.view});
+addEventListener('hashchange',show);
+function refresh(){renderStats();if(!bulkDirty)fillBulk();const v=view();if(v==='practice')renderPractice();else if(v==='key')renderKey();else if(E&&E.state==='done')renderExam()}
+function setSync(){const n=Object.keys(EDITS).length;$('#sync').textContent=db?`Answer key edits are saved to this page${n?` (${n} so far)`:''} and stay when you come back.`:'Edits are saved in this browser only.'}
+['#p-type','#p-set','#p-order'].forEach(s=>$(s).addEventListener('change',()=>buildPractice(false)));
+$('#p-resetstats').onclick=()=>{if($('#p-resetstats').dataset.c){stats={};LS.set('cmdbdf-stats',stats);$('#p-resetstats').textContent='Reset my progress';delete $('#p-resetstats').dataset.c;renderStats();buildPractice(false)}else{$('#p-resetstats').dataset.c=1;$('#p-resetstats').textContent='Click again to confirm'}};
+['#k-q','#k-set','#k-inline'].forEach(s=>$(s).addEventListener('input',renderKey));
+
+/* ---------- boot ---------- */
+(async()=>{
+  try{const r=await fetch('bank.json');BASE=await r.json()}catch(e){$('#stats').textContent='The question bank could not be loaded.';return}
+  // duplicate detection
+  BASE.forEach(b=>{b.choose=b.choose||(b.answer.length>1?b.answer.length:1);b.note=b.note||'';b.pages=b.pages||[b.page]});
+  EDITS=LS.get('cmdbdf-edits',{});
+  const pf=LS.get('cmdbdf-pf',null);if(pf){$('#p-type').value=pf.type;$('#p-set').value=pf.set;$('#p-order').value=pf.ord}
+  buildPractice(false);const pp=LS.get('cmdbdf-ppos',null);if(pp){const i=BASE.findIndex(b=>b.id===pp.id),k=P.list.indexOf(i);if(k>=0){P.pos=k;renderPractice()}}
+  show();renderStats();setSync();
+  try{db=await claude.use('db')}catch(e){db=null}
+  if(!db){setSync();return}
+  try{const u=await claude.use('user');if(u&&u.can){const w=await u.can('data.write');if(w===false)canWrite=false}}catch(e){}
+  const local=EDITS;EDITS={};
+  const timer=setTimeout(()=>{$('#sync').textContent='Saved edits can’t be reached yet; showing the screenshot key.'},10000);
+  db.collection('edits').onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(timer);EDITS={};s.docs.forEach(d=>{if(BASE.some(b=>b.id===d.id))EDITS[d.id]=d.data()});
+    if(!s.metadata.fromCache&&s.empty&&Object.keys(local).length&&canWrite){Object.entries(local).forEach(([id,e])=>{db.collection('edits').doc(id).set(e).catch(()=>{})})}
+    setSync();refresh();if(!canWrite)$('#sync').textContent='You can view this key; only editors can change it.'},
+    e=>{clearTimeout(timer);$('#sync').textContent='Saved edits could not be loaded; showing the screenshot key.'});
+  db.collection('validation').onSnapshot(s=>{VAL={};s.docs.forEach(d=>{VAL[d.id]=d.data()});refresh()},()=>{});
+})();
+}
+</script>
+</body>
+</html>
