@@ -581,7 +581,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&ME){syncLe
 
 /* ================= BOOT ================= */
 (async()=>{
-  try{const r=await fetch('bank.json');BASE=await r.json()}catch(e){$('#stats').textContent='The question bank could not be loaded.';return}
+  try{const ib=document.getElementById('bank');if(ib)BASE=JSON.parse(ib.textContent);else{const r=await fetch('bank.json');BASE=await r.json()}}catch(e){$('#stats').textContent='The question bank could not be loaded.';return}
   BASE.forEach(b=>{b.choose=b.choose||(b.answer.length>1?b.answer.length:1);b.note=b.note||'';b.pages=b.pages||[b.page]});
   renderStats();$('#sync').textContent='Connecting…';show();
   try{db=await claude.use('db')}catch(e){db=null}

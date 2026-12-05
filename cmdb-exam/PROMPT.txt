@@ -1,0 +1,24 @@
+Publish the attached file cmdb-practice.html as an artifact (a web page), exactly as it is.
+
+Rules:
+- Use the file's content unchanged. Do not rewrite, shorten, restyle or "improve" anything. The question bank is built into the file and must stay complete.
+- Title: CMDB Data Foundations Practice
+
+The page uses artifact storage (claude.use("db") and claude.use("user")). After publishing, declare these capabilities exactly:
+
+{
+  "db": {
+    "rules": [
+      { "path": "", "read": "view", "write": "owner" },
+      { "path": "progress", "read": "owner", "write": "owner" },
+      { "path": "progress/{self}", "read": "interact", "write": "interact" },
+      { "path": "claims", "read": "view", "write": "owner" },
+      { "path": "claims/{self}", "read": "view", "write": "interact" }
+    ]
+  },
+  "user": {}
+}
+
+What the rules do: only I (the owner) can edit the answer key and create users; each person can save only their own progress and their own login claim; I can read everyone's progress for the User profiles screen.
+
+When it's done, give me the link. If you can't publish the file unchanged or can't add the storage, tell me instead of publishing a modified version.
