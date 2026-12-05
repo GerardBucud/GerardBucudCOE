@@ -8,10 +8,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap">
 <style>
 /* VOICE: a calm study desk, exact and quick; the working quiz is the hero.
-   IDEA: a printed exam booklet with a marked answer key in the margin.
-   PICTURE: the live question card itself, large, at the top of each mode.
-   COLOUR and TYPE: pale pink ground, near-black ink, teal = correct key, claret = wrong; Libre Franklin 800 + 400.
-   LAYOUT: modest title strip with mode tabs, then one wide card; key list as a single column of numbered entries. */
+   IDEA: a printed exam booklet with each student's marked scorecard on the cover.
+   PICTURE: the sign-in card, then the landing scorecard (big accuracy, resume/retake), then the live question card.
+   COLOUR and TYPE: pale pink ground, near-black ink, teal = correct, claret = wrong; Libre Franklin 800 + 400.
+   LAYOUT: modest title strip with tabs after sign-in; one wide card per screen; history as a numeric table. */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffe3dc,#1c1512);--paper:light-dark(#fff7f4,#2a201c);--ink:light-dark(#1a1817,#f3e9e4);
 --mute:light-dark(#6b5f5a,#b9aaa3);--line:light-dark(#e9c9bf,#4a3a33);--teal:light-dark(#0d7680,#4fc1c9);
@@ -25,7 +25,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Frankl
 h1{font-weight:800;font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
 h2{font-weight:800;font-size:22px;line-height:1.2;margin:0 0 12px}
 .sub{color:var(--mute);margin:0}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
 button,select,input,textarea{font:inherit;color:inherit}
 .btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
 .btn.pri{background:var(--ink);color:var(--paper)}
@@ -43,8 +44,7 @@ textarea{width:100%;resize:vertical}
 .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--mute);font-size:14px;margin-bottom:12px}
 .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
 .tag.multi{background:var(--amberbg);color:var(--amber);border-color:transparent}
-.tag.tf{background:var(--tealbg);color:var(--teal);border-color:transparent}
-.tag.ok{background:var(--tealbg);color:var(--teal);border-color:transparent}
+.tag.tf,.tag.ok{background:var(--tealbg);color:var(--teal);border-color:transparent}
 .tag.bad{background:var(--claretbg);color:var(--claret);border-color:transparent}
 .tag.warn{background:var(--amberbg);color:var(--amber);border-color:transparent}
 .q{font-size:18px;font-weight:500;white-space:pre-wrap;margin:0 0 16px}
@@ -55,6 +55,9 @@ textarea{width:100%;resize:vertical}
 .opt.right{border-color:var(--teal);background:var(--tealbg)}
 .opt.wrong{border-color:var(--claret);background:var(--claretbg)}
 .opt.miss{border-color:var(--teal);border-style:dashed}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:10px;align-items:center;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px}
+.mrow select{width:100%}.mrow small{grid-column:1/-1;color:var(--teal);font-weight:600}
+.mrow.right{border-color:var(--teal);background:var(--tealbg)}.mrow.wrong{border-color:var(--claret);background:var(--claretbg)}
 .fb{padding:12px 14px;border-radius:10px;margin:0 0 16px;font-weight:600}
 .fb.ok{background:var(--tealbg);color:var(--teal)}.fb.bad{background:var(--claretbg);color:var(--claret)}
 .fb small{display:block;font-weight:400;color:var(--ink);margin-top:4px}
@@ -67,11 +70,7 @@ textarea{width:100%;resize:vertical}
 .grid button.flag{border-color:var(--claret);border-width:2.5px}
 .grid button.cur{background:var(--ink);color:var(--paper)}
 .grid button.r{background:var(--tealbg);border-color:var(--teal)}.grid button.w{background:var(--claretbg);border-color:var(--claret)}
-.mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:10px;align-items:center;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px}
-.mrow select{width:100%}.mrow small{grid-column:1/-1;color:var(--teal);font-weight:600}
-.mrow.right{border-color:var(--teal);background:var(--tealbg)}.mrow.wrong{border-color:var(--claret);background:var(--claretbg)}
-@media(max-width:600px){.mrow{grid-template-columns:minmax(0,1fr)}}
-.big{font-size:clamp(44px,8vw,72px);font-weight:800;line-height:1}
+.big{font-size:clamp(44px,8vw,72px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .klist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .kitem{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px}
 .kitem .q{font-size:16px;margin-bottom:8px}
@@ -87,28 +86,72 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 .oedit{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center}
 .oedit input[type=checkbox]{width:22px;height:22px;accent-color:var(--teal)}
 label.f{display:grid;gap:4px;font-weight:600;font-size:14px}
-.status{font-size:14px;color:var(--mute);min-height:1.4em}
+.status{font-size:14px;color:var(--mute);min-height:1.4em;margin:0 0 8px}
 .empty{padding:28px;text-align:center;color:var(--mute)}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .hide{display:none!important}
 .mono{font-family:ui-monospace,Menlo,monospace;font-size:14px}
-@media(max-width:600px){.q{font-size:17px}.oedit{grid-template-columns:auto auto minmax(0,1fr)}.oedit .x{grid-column:3;justify-self:end}}
-@media(prefers-reduced-motion:no-preference){.card{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+/* sign-in + landing */
+.gate{max-width:520px;margin:clamp(12px,6vh,64px) auto 0}
+.gate input{width:100%;font-size:20px;min-height:54px}
+.err{color:var(--claret);font-weight:600;min-height:1.5em;margin:8px 0 0}
+.who{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.who button{min-height:44px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--teal);background:var(--tealbg);color:var(--teal);font-weight:700;cursor:pointer}
+.score{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:center}
+.ring{position:relative;aspect-ratio:1;max-width:240px;width:100%;margin:auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.kpi{border-top:2px solid var(--ink);padding-top:6px}
+.kpi b{display:block;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mute)}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:16px}
+.act{display:grid;gap:6px;text-align:left;padding:18px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);cursor:pointer;min-height:100px}
+.act:hover{border-color:var(--ink)}
+.act strong{font-size:18px}.act span{color:var(--mute);font-size:14px}
+.act.main{background:var(--ink);color:var(--paper);border-color:var(--ink)}.act.main span{color:inherit;opacity:.8}
+.act.admin{border-color:var(--teal);background:var(--tealbg)}.act.admin strong{color:var(--teal)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){.q{font-size:17px}.oedit{grid-template-columns:auto auto minmax(0,1fr)}.oedit .x{grid-column:3;justify-self:end}
+ .score{grid-template-columns:minmax(0,1fr)}.ring{max-width:180px}.mrow{grid-template-columns:minmax(0,1fr)}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .18s ease-out}@keyframes in{from{opacity:.4;transform:translateY(4px)}}}
 </style>
 </head>
 <body>
-<header class="band"><div class="wrap">
-  <h1>CMDB Data Foundations practice</h1>
+<header class="band" id="hdr"><div class="wrap">
+  <div class="top"><h1>CMDB Data Foundations practice</h1>
+    <div class="row hide" id="whobar"><span id="hello" style="font-weight:700"></span><button class="btn sm ghost" id="logout">Switch user</button></div></div>
   <p class="sub" id="stats">Loading question bank…</p>
-  <nav class="tabs" role="tablist">
+  <nav class="tabs hide" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="home">Home</button>
     <button class="tab" role="tab" data-view="practice">Practice</button>
     <button class="tab" role="tab" data-view="exam">Mock exam</button>
-    <button class="tab" role="tab" data-view="key">Answer key</button>
+    <button class="tab hide" role="tab" data-view="key" id="tab-key">Answer key</button>
   </nav>
 </div></header>
 
 <main class="band" style="padding-top:0"><div class="wrap">
   <p class="status" id="sync"></p>
+
+  <!-- LOGIN -->
+  <section id="v-login" class="hide"><div class="card gate">
+    <h2>Sign in to keep your scores</h2>
+    <p class="note" style="margin:0 0 14px">Pick a username once. Your scores, missed questions and unfinished exams are saved to it, so you can pick up where you left off.</p>
+    <form id="lform" autocomplete="off">
+      <label class="f" for="uname">Username</label>
+      <input type="text" id="uname" maxlength="20" placeholder="e.g. maria" autocapitalize="none" spellcheck="false">
+      <div class="row" style="margin-top:12px"><button class="btn pri" type="submit" id="b-login">Log in</button><button class="btn" type="button" id="b-signup">Sign up</button></div>
+      <p class="err" id="lerr" role="alert"></p>
+    </form>
+    <div id="mine"></div>
+  </div></section>
+
+  <!-- HOME -->
+  <section id="v-home" class="hide"></section>
 
   <!-- PRACTICE -->
   <section id="v-practice" class="hide">
@@ -116,7 +159,6 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
       <select id="p-type" aria-label="Question type"><option value="all">All types</option><option value="single">Choose 1</option><option value="multi">Choose 2 / 3</option><option value="match">Matching</option></select>
       <select id="p-set" aria-label="Question set"><option value="all">All questions</option><option value="missed">My missed</option><option value="unseen">Not yet answered</option><option value="unclear">Unclear in screenshot</option><option value="edited">Edited key</option><option value="disputed">Disputed by validation</option></select>
       <select id="p-order" aria-label="Order"><option value="seq">In order</option><option value="rand">Shuffled</option></select>
-      <button class="btn sm ghost" id="p-resetstats">Reset my progress</button>
     </div>
     <div id="p-card"></div>
   </section>
@@ -124,7 +166,10 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   <!-- EXAM -->
   <section id="v-exam" class="hide"><div id="e-body"></div></section>
 
-  <!-- KEY -->
+  <!-- REVIEW (a past exam) -->
+  <section id="v-review" class="hide"><div id="r-body"></div></section>
+
+  <!-- KEY (gab only) -->
   <section id="v-key" class="hide">
     <div class="row" style="margin-bottom:12px">
       <input type="search" id="k-q" placeholder="Search questions and options" style="flex:1 1 240px" aria-label="Search">
@@ -149,8 +194,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
     <div style="font-weight:600;font-size:14px;margin:10px 0 6px">Descriptions and the correct item for each</div><div id="d-pairs" style="display:grid;gap:8px"></div>
     <button type="button" class="btn sm ghost" id="d-padd" style="margin-top:8px">Add description</button></div>
   <div id="d-cwrap"><div style="font-weight:600;font-size:14px;margin-bottom:6px">Options: tick the correct answer(s)</div><div id="d-opts" style="display:grid;gap:8px"></div>
-  <button type="button" class="btn sm ghost" id="d-add" style="margin-top:8px">Add option</button>
-  </div>
+  <button type="button" class="btn sm ghost" id="d-add" style="margin-top:8px">Add option</button></div>
   <label class="f" id="d-chwrap">How many to choose<select id="d-choose"><option>1</option><option>2</option><option>3</option></select></label>
   <label class="f">Note or explanation<textarea id="d-note" rows="2"></textarea></label>
   <p class="saving" id="d-orig"></p>
@@ -163,37 +207,132 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let BASE=[],EDITS={},VAL={},db=null,canWrite=true;
-let stats=LS.get('cmdbdf-stats',{});
+const ADMIN='gab';
+let BASE=[],EDITS={},VAL={},db=null,user=null,uid=null,owner=false,mode='connecting';
+let ME=null; // {name, data:{stats,practice,exam,history,created}}
 const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
 const sortL=a=>[...a].sort();
+const filled=p=>p.some(Boolean);
+const isGab=()=>!!ME&&ME.name===ADMIN&&owner;
+const fmtDate=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
 
 function Q(i){const b=BASE[i],e=EDITS[b.id];if(!e)return b;
   return {...b,question:e.question??b.question,options:e.options??b.options,answer:e.answer??b.answer,items:e.items??b.items,pairs:e.pairs??b.pairs,choose:e.choose??b.choose,note:e.note??b.note,edited:true}}
-function typeOf(q){return q.type==='match'?'match':q.type==='tf'?'tf':(q.choose>1?'multi':'single')}
+const idxOf=id=>BASE.findIndex(b=>b.id===id);
+function typeOf(q){return q.type==='match'?'match':(q.choose>1?'multi':'single')}
 function isRight(q,p){return q.type==='match'?q.pairs.every((pr,k)=>p[k]===pr.item):sameSet(sortL(p),sortL(q.answer))}
-const filled=p=>p.some(Boolean);
-function typeTag(q){const t=typeOf(q);return t==='match'?`<span class="tag tf">Matching · ${q.pairs.length}</span>`:t==='tf'?'<span class="tag tf">True / false</span>':t==='multi'?`<span class="tag multi">Choose ${q.choose}</span>`:'<span class="tag">Choose 1</span>'}
+function typeTag(q){const t=typeOf(q);return t==='match'?`<span class="tag tf">Matching · ${q.pairs.length}</span>`:t==='multi'?`<span class="tag multi">Choose ${q.choose}</span>`:'<span class="tag">Choose 1</span>'}
 function valTag(q){const v=VAL[q.id];let s='';
   if(q.unclear)s+='<span class="tag warn">Unclear in screenshot</span>';
-  if(q.edited)s+='<span class="tag">Key edited</span>';
+  if(q.edited&&isGab())s+='<span class="tag">Key edited</span>';
   if(v){if(v.status==='verified')s+='<span class="tag ok">Verified</span>';
     else if(v.status==='disputed')s+=`<span class="tag bad">Disputed${v.suggest&&v.suggest.length?': suggests '+esc(v.suggest.join(', ')):''}</span>`;
     else if(v.status==='uncertain')s+='<span class="tag warn">Validation uncertain</span>'}
-  if(q.pages&&q.pages.length>1)s+=`<span class="tag">Seen ${q.pages.length}× (pages ${q.pages.join(', ')})</span>`;
+  if(isGab()&&q.pages&&q.pages.length>1)s+=`<span class="tag">Seen ${q.pages.length}× (pages ${q.pages.join(', ')})</span>`;
   return s}
-function inSet(i,set){const q=Q(i),v=VAL[q.id],st=stats[q.id];
+const stats=()=>ME?ME.data.stats:{};
+function inSet(i,set){const q=Q(i),v=VAL[q.id],st=stats()[q.id];
   switch(set){case'missed':return st&&st.last===false;case'unseen':return !st;case'unclear':return !!q.unclear;case'edited':return !!q.edited;
     case'disputed':return v&&v.status==='disputed';case'uncertain':return v&&v.status==='uncertain';case'verified':return v&&v.status==='verified';case'repeat':return q.pages&&q.pages.length>1;default:return true}}
-function record(q,ok){const s=stats[q.id]||{n:0,c:0};s.n++;if(ok)s.c++;s.last=ok;stats[q.id]=s;LS.set('cmdbdf-stats',stats)}
+function record(q,ok){const S=stats();const s=S[q.id]||{n:0,c:0};s.n++;if(ok)s.c++;s.last=ok;S[q.id]=s;save()}
 
 function renderStats(){const n=BASE.length;if(!n)return;
   const m=BASE.filter((b,i)=>typeOf(Q(i))==='multi').length,t=BASE.filter(b=>b.type==='match').length;
-  const seen=Object.keys(stats).filter(k=>BASE.some(b=>b.id===k)).length;
-  const ed=Object.keys(EDITS).length,ver=Object.values(VAL).length;
-  $('#stats').textContent=`${n} questions from your screenshots: ${n-m-t} choose one, ${m} choose two or three, ${t} matching. You have answered ${seen}. ${ed} key edit${ed===1?'':'s'}.${ver?` Validation checked ${ver}.`:' Answers not yet validated.'}`}
+  let s=`${n} questions: ${n-m-t} choose one, ${m} choose two or three, ${t} matching.`;
+  if(isGab()){const ed=Object.keys(EDITS).length,ver=Object.keys(VAL).length;s+=` ${ed} key edit${ed===1?'':'s'}.${ver?` Validation checked ${ver}.`:' Answers not yet validated.'}`}
+  $('#stats').textContent=s}
 
-/* ---------- question card (shared) ---------- */
+/* ================= PROFILE STORAGE ================= */
+const blank=()=>({stats:{},practice:{type:'all',set:'all',ord:'seq',id:null},exam:null,history:[],created:Date.now()});
+const profRef=name=>db.doc(`progress/${uid}/profiles/${name}`);
+let saveT=null,saving=false,again=false;
+function save(now){syncLeft();clearTimeout(saveT);if(now)flush();else saveT=setTimeout(flush,900)}
+async function flush(){if(!ME)return;if(saving){again=true;return}saving=true;
+  const body=JSON.parse(JSON.stringify({...ME.data,updated:Date.now()}));
+  try{if(mode==='db')await profRef(ME.name).set(body);else LS.set('cmdbdf-local-p-'+ME.name,body);
+    if($('#sync').dataset.err){$('#sync').textContent='';delete $('#sync').dataset.err}}
+  catch(e){$('#sync').textContent='Your progress could not be saved just now; it will retry on your next answer.';$('#sync').dataset.err=1}
+  finally{saving=false;if(again){again=false;flush()}}}
+async function myNames(){if(mode==='db'){try{const s=await db.doc('accounts/'+uid).get();return s.exists?(s.data().names||[]):[]}catch(e){return []}}
+  return LS.get('cmdbdf-local-names',[])}
+async function nameOwner(name){ // 'me' | 'other' | null
+  const mine=await myNames();if(mine.includes(name))return 'me';
+  if(mode!=='db')return null;
+  const s=await db.collection('accounts').where('names','array-contains',name).limit(1).get();
+  return s.empty?null:'other'}
+const validName=n=>/^[a-z0-9][a-z0-9_.-]{1,19}$/.test(n);
+async function signIn(name,create){const err=$('#lerr');err.textContent='';
+  name=name.trim().toLowerCase();
+  if(!validName(name)){err.textContent='Use 2 to 20 letters or numbers (dots, dashes and underscores are fine).';return}
+  if(mode==='connecting'){err.textContent='Still connecting, try again in a moment.';return}
+  if(name===ADMIN&&!owner){err.textContent='That username is reserved.';return}
+  $('#b-login').disabled=$('#b-signup').disabled=true;
+  try{const who=await nameOwner(name);
+    if(who==='other'){err.textContent=create?'That username is taken. Try another.':'That username belongs to someone else.';return}
+    if(!who&&!create){err.textContent=`No user called “${name}” yet. Press Sign up to create it.`;return}
+    if(who==='me'&&create){/* already yours: just log in */}
+    if(!who){const mine=await myNames();
+      if(mode==='db'){try{await db.doc('accounts/'+uid).set({names:[...mine,name],updated:Date.now()})}
+        catch(e){if(e&&e.code==='invalid_argument'){goLocal('Your access to this page is view-only, so your progress is saved in this browser only.');return signIn(name,create)}throw e}}
+      else LS.set('cmdbdf-local-names',[...mine,name])}
+    let data=null;
+    if(mode==='db'){const s=await profRef(name).get();data=s.exists?s.data():null}else data=LS.get('cmdbdf-local-p-'+name,null);
+    ME={name,data:{...blank(),...(data||{})}};LS.set('cmdbdf-last',name);
+    if(!data)save(true);
+    afterLogin()}
+  catch(e){err.textContent='Could not reach your saved progress. Check your connection and try again.'}
+  finally{$('#b-login').disabled=$('#b-signup').disabled=false}}
+function goLocal(msg){mode='local';$('#sync').textContent=msg}
+function afterLogin(){$('#hello').textContent=`Hello, ${ME.name}`;$('#whobar').classList.remove('hide');$('#tabs').classList.remove('hide');
+  $('#tab-key').classList.toggle('hide',!isGab());
+  const pf=ME.data.practice;$('#p-type').value=pf.type||'all';$('#p-set').value=pf.set||'all';$('#p-order').value=pf.ord||'seq';
+  P.list=[];renderStats();location.hash==='#home'?show():(location.hash='home')}
+$('#lform').addEventListener('submit',e=>{e.preventDefault();signIn($('#uname').value,false)});
+$('#b-signup').onclick=()=>signIn($('#uname').value,true);
+$('#logout').onclick=()=>{save(true);leaveExam();ME=null;$('#whobar').classList.add('hide');$('#tabs').classList.add('hide');$('#uname').value='';location.hash='login';renderStats()};
+async function renderLogin(){const box=$('#mine');const names=mode==='connecting'?[]:await myNames();
+  const last=LS.get('cmdbdf-last',null);
+  if(!$('#uname').value&&last&&names.includes(last))$('#uname').value=last;
+  box.innerHTML=names.length?`<p class="note" style="margin:16px 0 0">Your usernames on this account:</p><div class="who">${names.map(n=>`<button type="button" data-n="${esc(n)}">Continue as ${esc(n)}</button>`).join('')}</div>`:'';
+  box.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>signIn(b.dataset.n,false))}
+
+/* ================= HOME ================= */
+function summary(){const S=stats(),ids=Object.keys(S).filter(k=>idxOf(k)>=0);
+  const right=ids.filter(k=>S[k].last).length,missed=ids.filter(k=>S[k].last===false).length;
+  const H=ME.data.history;const best=H.length?Math.max(...H.map(h=>h.pct)):null;
+  return {seen:ids.length,right,missed,acc:ids.length?Math.round(right/ids.length*100):null,exams:H.length,best,last:H[0]||null}}
+function renderHome(){const s=summary(),E=ME.data.exam,pf=ME.data.practice,box=$('#v-home');
+  const C=2*Math.PI*52,pct=s.acc??0;
+  const run=E&&E.state==='run';const done=run?Object.keys(E.ans).filter(k=>filled(E.ans[k]||[])).length:0;
+  const pi=pf.id?idxOf(pf.id):-1;
+  box.innerHTML=`<div class="card"><div class="score">
+    <div><h2 style="font-size:clamp(26px,3.6vw,36px);margin-bottom:4px">Hello, ${esc(ME.name)}</h2>
+      <p class="sub">${s.seen?`You've answered ${s.seen} of ${BASE.length} questions. Your accuracy counts each question's latest attempt.`:'Start with practice or jump straight into a mock exam.'}</p>
+      <div class="kpis"><div class="kpi"><b>${s.seen}/${BASE.length}</b><span>Questions tried</span></div><div class="kpi"><b>${s.missed}</b><span>Currently missed</span></div>
+      <div class="kpi"><b>${s.exams}</b><span>Exams taken</span></div><div class="kpi"><b>${s.best==null?'–':s.best+'%'}</b><span>Best exam</span></div></div></div>
+    <div class="ring" role="img" aria-label="Accuracy ${s.acc==null?'not yet available':pct+' percent'}"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="12"/>${pct>0?`<circle cx="60" cy="60" r="52" fill="none" stroke="var(--teal)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*pct/100} ${C}"/>`:''}</svg>
+      <div><span class="big">${s.acc==null?'–':pct+'%'}</span><span class="sub">accuracy</span></div></div></div>
+    <div class="acts">
+      ${run?`<button class="act main" data-go="resume-exam"><strong>Resume exam</strong><span>Question ${E.pos+1} of ${E.ids.length} · ${done} answered${E.timed?` · ${Math.ceil(E.left/60000)} min left`:''}</span></button>`:''}
+      <button class="act ${run?'':'main'}" data-go="practice"><strong>${pi>=0?'Resume practice':'Start practice'}</strong><span>${pi>=0?`Pick up at question #${pi+1}`:'One question at a time with instant feedback'}</span></button>
+      ${s.last?`<button class="act" data-go="retake"><strong>Retake last exam</strong><span>Same ${s.last.ids.length} questions as ${esc(fmtDate(s.last.at))} (you scored ${s.last.pct}%)</span></button>`:''}
+      <button class="act" data-go="new-exam"><strong>${run?'Start a new exam':'New mock exam'}</strong><span>${run?'Discards the unfinished one':'Random questions, optional timer'}</span></button>
+      ${s.missed?`<button class="act" data-go="missed"><strong>Practice my missed (${s.missed})</strong><span>Only questions you got wrong last time</span></button>`:''}
+      ${isGab()?`<button class="act admin" data-go="key"><strong>Edit answer key / exam bank</strong><span>Only you see this. Fix answers, wording and options</span></button>`:''}
+    </div></div>
+    <h2 style="margin:28px 0 12px">Exam history</h2>
+    ${ME.data.history.length?`<div class="card" style="padding:8px 16px"><table class="stack"><thead><tr><th>Date</th><th class="n">Questions</th><th class="n">Score</th><th class="n">Wrong</th><th></th></tr></thead><tbody>
+      ${ME.data.history.map((h,k)=>`<tr><td>${esc(fmtDate(h.at))}</td><td class="n">${h.ids.length}</td><td class="n"><b>${h.pct}%</b></td><td class="n">${h.ids.length-h.correct}</td><td><div class="row" style="gap:6px;justify-content:flex-end"><button class="btn sm ghost" data-rev="${k}">Review</button><button class="btn sm ghost" data-re="${k}">Retake</button></div></td></tr>`).join('')}
+    </tbody></table></div>`:'<div class="card empty">No exams yet. Your finished exams appear here with their scores and the questions you missed.</div>'}`;
+  box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;
+    if(g==='resume-exam'||g==='key'||g==='practice'){location.hash=g==='resume-exam'?'exam':g;return}
+    if(g==='new-exam'){ME.data.exam={state:'setup'};save(true);location.hash='exam';if(view()==='exam')show();return}
+    if(g==='retake'){startExam(ME.data.history[0].ids,ME.data.history[0].settings);return}
+    if(g==='missed'){$('#p-set').value='missed';$('#p-type').value='all';ME.data.practice.id=null;P.list=[];location.hash='practice';if(view()==='practice')show()}});
+  box.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>{REV=+b.dataset.rev;location.hash='review'});
+  box.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>{const h=ME.data.history[+b.dataset.re];startExam(h.ids,h.settings)})}
+
+/* ================= QUESTION CARD ================= */
 function optList(q,name,picked,reveal,disabled){
   if(q.type==='match'){const its=[...q.items].sort((a,b)=>a.localeCompare(b));
     return `<div class="opts">${q.pairs.map((pr,k)=>{const v=picked[k]||'',ok=v===pr.item;const c=reveal?(ok?'right':'wrong'):'';
@@ -204,26 +343,28 @@ function optList(q,name,picked,reveal,disabled){
     return `<li><label class="opt ${c}"><input type="${multi?'checkbox':'radio'}" name="${name}" value="${esc(o.key)}" ${on?'checked':''} ${disabled?'disabled':''}><b>${esc(o.key)}.</b><span>${esc(o.text)}</span></label></li>`}).join('')}</ul>`}
 function readPicked(root,name){const sel=root.querySelectorAll(`select[data-m="${name}"]`);if(sel.length)return [...sel].map(x=>x.value);return [...root.querySelectorAll(`input[name="${name}"]:checked`)].map(x=>x.value)}
 function limitChecks(root,name,max){root.querySelectorAll(`input[name="${name}"]`).forEach(inp=>inp.addEventListener('change',()=>{
-  if(inp.type!=='checkbox')return;const on=root.querySelectorAll(`input[name="${name}"]:checked`);if(on.length>max)inp.checked=false}))}
+  if(inp.type!=='checkbox')return;if(root.querySelectorAll(`input[name="${name}"]:checked`).length>max)inp.checked=false}))}
 function feedback(q,picked){const ok=isRight(q,picked),v=VAL[q.id];
   let extra='';if(v&&v.why)extra=`<small>${v.status==='disputed'?'Validation note: ':''}${esc(v.why)}</small>`;
   return `<div class="fb ${ok?'ok':'bad'}">${ok?'Correct.':q.type==='match'?'Not quite. The key is shown under each row you missed.':'Not quite. Key: '+esc(sortL(q.answer).join(', '))}${extra}</div>`}
+const editBtn=(i,cls)=>isGab()?`<button class="btn ${cls||'ghost'}" data-edit="${i}">Edit answer key</button>`:'';
+document.addEventListener('click',e=>{const t=e.target.closest('[data-edit]');if(t&&isGab())openEditor(+t.dataset.edit)});
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
-/* ---------- PRACTICE ---------- */
+/* ================= PRACTICE ================= */
 let P={list:[],pos:0,picked:[],checked:false};
-function buildPractice(keep){const type=$('#p-type').value,set=$('#p-set').value,ord=$('#p-order').value;
-  const cur=P.list[P.pos];
+function buildPractice(){const type=$('#p-type').value,set=$('#p-set').value,ord=$('#p-order').value,pf=ME.data.practice;
   let l=BASE.map((b,i)=>i).filter(i=>(type==='all'||typeOf(Q(i))===type)&&inSet(i,set));
   if(ord==='rand')l=shuffle(l);
-  P.list=l;P.pos=keep&&cur!=null&&l.includes(cur)?l.indexOf(cur):0;P.picked=[];P.checked=false;
-  LS.set('cmdbdf-pf',{type,set,ord});renderPractice()}
-function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+  P.list=l;const at=pf.id?idxOf(pf.id):-1;P.pos=at>=0&&l.includes(at)?l.indexOf(at):0;P.picked=[];P.checked=false;
+  Object.assign(pf,{type,set,ord});renderPractice()}
+['#p-type','#p-set','#p-order'].forEach(s=>$(s).addEventListener('change',()=>{ME.data.practice.id=null;buildPractice();save()}));
 function renderPractice(){const box=$('#p-card');
-  if(!BASE.length){box.innerHTML='<div class="card empty">Loading…</div>';return}
-  if(!P.list.length){box.innerHTML='<div class="card empty">No questions match this filter.</div>';return}
-  const i=P.list[P.pos],q=Q(i),st=stats[q.id];
+  if(!P.list.length){box.innerHTML=`<div class="card empty">${$('#p-set').value==='missed'?'Nothing missed right now. Nice work.':'No questions match this filter.'}</div>`;return}
+  const i=P.list[P.pos],q=Q(i),st=stats()[q.id];
+  if(ME.data.practice.id!==q.id){ME.data.practice.id=q.id;save()}
   box.innerHTML=`<div class="card">
-    <div class="meta"><span>Question ${P.pos+1} of ${P.list.length}</span><span>#${i+1} · screenshot page ${q.pages.join(', ')}</span>${typeTag(q)}${valTag(q)}${st?`<span>You: ${st.c}/${st.n}</span>`:''}</div>
+    <div class="meta"><span>Question ${P.pos+1} of ${P.list.length}</span><span>#${i+1}</span>${typeTag(q)}${valTag(q)}${st?`<span>You: ${st.c}/${st.n}</span>`:''}</div>
     <div class="bar"><i style="width:${(P.pos+1)/P.list.length*100}%"></i></div>
     <p class="q">${esc(q.question)}</p>
     ${optList(q,'pq',P.picked,P.checked,P.checked)}
@@ -231,135 +372,138 @@ function renderPractice(){const box=$('#p-card');
     ${P.checked&&q.note?`<p class="note">${esc(q.note)}</p>`:''}
     <div class="row">
       <button class="btn" id="p-prev" ${P.pos?'':'disabled'}>Previous</button>
-      ${P.checked?'<button class="btn pri" id="p-next">Next</button>':'<button class="btn teal" id="p-check">Check answer</button>'}
-      ${P.checked?'':'<button class="btn ghost" id="p-skip">Skip</button>'}
-      <button class="btn ghost" id="p-edit">Edit answer key</button>
+      ${P.checked?'<button class="btn pri" id="p-next">Next</button>':'<button class="btn teal" id="p-check">Check answer</button><button class="btn ghost" id="p-skip">Skip</button>'}
+      ${editBtn(i)}
     </div></div>`;
   limitChecks(box,'pq',q.choose);
   box.querySelectorAll('input[name=pq],select[data-m=pq]').forEach(x=>x.addEventListener('change',()=>{P.picked=readPicked(box,'pq')}));
   $('#p-prev').onclick=()=>{P.pos--;P.picked=[];P.checked=false;renderPractice()};
-  const nx=()=>{if(P.pos<P.list.length-1){P.pos++;P.picked=[];P.checked=false;renderPractice()}else{box.innerHTML=`<div class="card empty"><p class="big">${score(P.list)}</p><p>End of this set. Your accuracy on these questions.</p><button class="btn pri" id="p-again">Start again</button></div>`;$('#p-again').onclick=()=>buildPractice(false)}};
-  if($('#p-next'))$('#p-next').onclick=nx;
-  if($('#p-skip'))$('#p-skip').onclick=nx;
+  const nx=()=>{if(P.pos<P.list.length-1){P.pos++;P.picked=[];P.checked=false;renderPractice()}else{
+    box.innerHTML=`<div class="card empty"><p class="big">${setScore(P.list)}</p><p>End of this set: your accuracy on these questions.</p><button class="btn pri" id="p-again">Start again</button></div>`;
+    $('#p-again').onclick=()=>{ME.data.practice.id=null;buildPractice()}}};
+  if($('#p-next'))$('#p-next').onclick=nx;if($('#p-skip'))$('#p-skip').onclick=nx;
   if($('#p-check'))$('#p-check').onclick=()=>{P.picked=readPicked(box,'pq');if(!filled(P.picked))return;
-    P.checked=true;record(q,isRight(q,P.picked));renderStats();renderPractice()};
-  $('#p-edit').onclick=()=>openEditor(i);
-  LS.set('cmdbdf-ppos',{id:q.id})}
-function score(list){let n=0,c=0;list.forEach(i=>{const s=stats[BASE[i].id];if(s){n++;if(s.last)c++}});return n?Math.round(c/n*100)+'%':'–'}
+    P.checked=true;record(q,isRight(q,P.picked));renderPractice()}}
+function setScore(list){let n=0,c=0;list.forEach(i=>{const s=stats()[BASE[i].id];if(s){n++;if(s.last)c++}});return n?Math.round(c/n*100)+'%':'–'}
 
-/* ---------- EXAM ---------- */
-let E=LS.get('cmdbdf-exam',null),tick=null;
-function saveE(){LS.set('cmdbdf-exam',E)}
-function renderExam(){const b=$('#e-body');clearInterval(tick);
-  if(!E||E.state==='setup'){const s=LS.get('cmdbdf-esetup',{n:60,min:90,type:'all'});
+/* ================= EXAM ================= */
+let tick=null,examEnd=0,REV=0;
+function syncLeft(){const E=ME&&ME.data.exam;if(E&&E.state==='run'&&E.timed&&examEnd)E.left=Math.max(0,examEnd-Date.now())}
+function leaveExam(){clearInterval(tick);if(ME){syncLeft()}examEnd=0}
+function startExam(ids,settings){const min=settings&&settings.min||0;
+  ME.data.exam={state:'run',ids:shuffle(ids.filter(id=>idxOf(id)>=0)),ans:{},flag:{},pos:0,timed:min>0,left:min*60000,settings:settings||{n:ids.length,min:0,type:'all'},started:Date.now()};
+  examEnd=0;save(true);location.hash='exam';if(view()==='exam')show()}
+function renderExam(){const b=$('#e-body');clearInterval(tick);const E=ME.data.exam;
+  if(!E||E.state!=='run'){const s=LS.get('cmdbdf-esetup',{n:60,min:90,type:'all'});
     b.innerHTML=`<div class="card"><h2>Set up a mock exam</h2>
-      <p class="note" style="margin:0 0 14px">Questions are drawn at random from the bank and scored against the current answer key, including your edits.</p>
+      <p class="note" style="margin:0 0 14px">Questions are drawn at random from the bank. If you leave mid-exam, the timer pauses and you can resume from Home.</p>
       <div class="row" style="margin-bottom:16px">
-        <label class="f">Questions<select id="e-n">${[20,40,60,90,'all'].map(v=>`<option value="${v}" ${String(s.n)===String(v)?'selected':''}>${v==='all'?'All':v}</option>`).join('')}</select></label>
+        <label class="f">Questions<select id="e-n">${[20,40,60,75,90,'all'].map(v=>`<option value="${v}" ${String(s.n)===String(v)?'selected':''}>${v==='all'?'All '+BASE.length:v}</option>`).join('')}</select></label>
         <label class="f">Time limit (minutes, 0 = none)<input type="number" id="e-min" min="0" max="600" value="${s.min}"></label>
         <label class="f">Types<select id="e-type"><option value="all">All</option><option value="single">Choose 1</option><option value="multi">Choose 2 / 3</option><option value="match">Matching</option></select></label>
       </div><button class="btn teal" id="e-start">Start exam</button></div>`;
     $('#e-type').value=s.type;
     $('#e-start').onclick=()=>{const n=$('#e-n').value,min=Math.max(0,+$('#e-min').value||0),type=$('#e-type').value;LS.set('cmdbdf-esetup',{n,min,type});
-      let pool=BASE.map((x,i)=>i).filter(i=>type==='all'||typeOf(Q(i))===type);pool=shuffle(pool);if(n!=='all')pool=pool.slice(0,+n);
-      E={state:'run',ids:pool.map(i=>BASE[i].id),ans:{},flag:{},pos:0,end:min?Date.now()+min*60000:0};saveE();renderExam()};return}
-  const idx=E.ids.map(id=>BASE.findIndex(x=>x.id===id)).filter(i=>i>=0);
-  if(E.state==='run'){const i=idx[E.pos],q=Q(i),picked=E.ans[q.id]||[];
-    const done=Object.keys(E.ans).filter(k=>filled(E.ans[k]||[])).length;
-    b.innerHTML=`<div class="card">
-      <div class="meta"><span>Question ${E.pos+1} of ${idx.length}</span>${typeTag(q)}<span>${done} answered</span><span id="e-clock" style="margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums"></span></div>
-      <p class="q">${esc(q.question)}</p>${optList(q,'eq',picked,false,false)}
-      <div class="row"><button class="btn" id="e-prev" ${E.pos?'':'disabled'}>Previous</button><button class="btn pri" id="e-next" ${E.pos<idx.length-1?'':'disabled'}>Next</button>
-      <button class="btn ghost" id="e-flag">${E.flag[q.id]?'Unflag':'Flag for review'}</button><button class="btn teal" id="e-submit" style="margin-left:auto">Submit exam</button></div>
-      <div class="grid">${idx.map((j,k)=>{const id=BASE[j].id;return `<button data-k="${k}" class="${filled(E.ans[id]||[])?'ans':''} ${E.flag[id]?'flag':''} ${k===E.pos?'cur':''}" aria-label="Question ${k+1}">${k+1}</button>`}).join('')}</div>
-      <div id="e-confirm"></div></div>`;
-    limitChecks(b,'eq',q.choose);
-    b.querySelectorAll('input[name=eq],select[data-m=eq]').forEach(x=>x.addEventListener('change',()=>{E.ans[q.id]=readPicked(b,'eq');saveE();
-      const g=b.querySelector(`.grid button[data-k="${E.pos}"]`);g.classList.toggle('ans',filled(E.ans[q.id]))}));
-    $('#e-prev').onclick=()=>{E.pos--;saveE();renderExam()};$('#e-next').onclick=()=>{E.pos++;saveE();renderExam()};
-    $('#e-flag').onclick=()=>{E.flag[q.id]=!E.flag[q.id];saveE();renderExam()};
-    b.querySelectorAll('.grid button').forEach(g=>g.onclick=()=>{E.pos=+g.dataset.k;saveE();renderExam()});
-    $('#e-submit').onclick=()=>{const left=idx.length-done;$('#e-confirm').innerHTML=`<div class="fb bad" style="margin-top:16px">${left?left+' question'+(left>1?'s are':' is')+' unanswered. ':''}Submit now?<div class="row" style="margin-top:8px"><button class="btn pri sm" id="e-yes">Submit</button><button class="btn sm ghost" id="e-no">Keep going</button></div></div>`;
-      $('#e-yes').onclick=finish;$('#e-no').onclick=()=>$('#e-confirm').innerHTML=''};
-    const clk=()=>{if(!E.end){$('#e-clock').textContent='';return}const ms=E.end-Date.now();if(ms<=0){finish();return}
-      const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);$('#e-clock').textContent=`${m}:${String(s).padStart(2,'0')} left`};
-    clk();tick=setInterval(clk,1000);return}
-  // results
-  let c=0;const rows=idx.map((i,k)=>{const q=Q(i),p=E.ans[q.id]||[],ok=isRight(q,p);if(ok)c++;return {i,k,q,p,ok}});
-  const pct=Math.round(c/idx.length*100),wrong=rows.filter(r=>!r.ok);
-  b.innerHTML=`<div class="card"><div class="row" style="align-items:flex-end;gap:20px"><p class="big" style="margin:0">${pct}%</p><p style="margin:0">${c} of ${idx.length} correct against the current key.</p></div>
-    <div class="grid">${rows.map(r=>`<button data-k="${r.k}" class="${r.ok?'r':'w'}" aria-label="Question ${r.k+1} ${r.ok?'correct':'wrong'}">${r.k+1}</button>`).join('')}</div>
-    <div class="row" style="margin-top:16px"><button class="btn teal" id="e-new">New exam</button><button class="btn ghost" id="e-all">${E.showAll?'Show wrong only':'Show all answers'}</button></div></div>
-    <h2 style="margin:24px 0 12px">${E.showAll?'All questions':wrong.length?'Questions to review':'Nothing to review'}</h2>
-    <ol class="klist">${(E.showAll?rows:wrong).map(r=>`<li class="kitem" id="er-${r.k}"><div class="meta"><span>Exam Q${r.k+1} · bank #${r.i+1}</span>${typeTag(r.q)}${valTag(r.q)}</div>
-      <p class="q">${esc(r.q.question)}</p>${optList(r.q,'er'+r.k,r.p,true,true)}${r.q.note?`<p class="note">${esc(r.q.note)}</p>`:''}${VAL[r.q.id]&&VAL[r.q.id].why?`<p class="note">${esc(VAL[r.q.id].why)}</p>`:''}
-      <button class="btn sm ghost" data-edit="${r.i}">Edit answer key</button></li>`).join('')}</ol>`;
-  $('#e-new').onclick=()=>{E={state:'setup'};saveE();renderExam()};
-  $('#e-all').onclick=()=>{E.showAll=!E.showAll;saveE();renderExam()};
-  b.querySelectorAll('.grid button').forEach(g=>g.onclick=()=>{const t=document.getElementById('er-'+g.dataset.k);if(t)t.scrollIntoView({behavior:'smooth'})});
-  b.querySelectorAll('[data-edit]').forEach(x=>x.onclick=()=>openEditor(+x.dataset.edit))}
-function finish(){clearInterval(tick);const idx=E.ids.map(id=>BASE.findIndex(x=>x.id===id)).filter(i=>i>=0);
-  idx.forEach(i=>{const q=Q(i);const p=E.ans[q.id]||[];if(filled(p))record(q,isRight(q,p))});
-  E.state='done';saveE();renderStats();renderExam()}
+      let pool=shuffle(BASE.map((x,i)=>i).filter(i=>type==='all'||typeOf(Q(i))===type));if(n!=='all')pool=pool.slice(0,+n);
+      startExam(pool.map(i=>BASE[i].id),{n,min,type})};return}
+  const idx=E.ids.map(idxOf);
+  if(E.timed&&!examEnd)examEnd=Date.now()+E.left;
+  const i=idx[E.pos],q=Q(i),picked=E.ans[q.id]||[];
+  const done=Object.keys(E.ans).filter(k=>filled(E.ans[k]||[])).length;
+  b.innerHTML=`<div class="card">
+    <div class="meta"><span>Question ${E.pos+1} of ${idx.length}</span>${typeTag(q)}<span>${done} answered</span><span id="e-clock" style="margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums"></span></div>
+    <p class="q">${esc(q.question)}</p>${optList(q,'eq',picked,false,false)}
+    <div class="row"><button class="btn" id="e-prev" ${E.pos?'':'disabled'}>Previous</button><button class="btn pri" id="e-next" ${E.pos<idx.length-1?'':'disabled'}>Next</button>
+    <button class="btn ghost" id="e-flag">${E.flag[q.id]?'Unflag':'Flag for review'}</button><button class="btn ghost" id="e-pause">Save and exit</button><button class="btn teal" id="e-submit" style="margin-left:auto">Submit exam</button></div>
+    <div class="grid">${idx.map((j,k)=>{const id=BASE[j].id;return `<button data-k="${k}" class="${filled(E.ans[id]||[])?'ans':''} ${E.flag[id]?'flag':''} ${k===E.pos?'cur':''}" aria-label="Question ${k+1}">${k+1}</button>`}).join('')}</div>
+    <div id="e-confirm"></div></div>`;
+  limitChecks(b,'eq',q.choose);
+  b.querySelectorAll('input[name=eq],select[data-m=eq]').forEach(x=>x.addEventListener('change',()=>{E.ans[q.id]=readPicked(b,'eq');save();
+    b.querySelector(`.grid button[data-k="${E.pos}"]`).classList.toggle('ans',filled(E.ans[q.id]))}));
+  const go=k=>{E.pos=k;save();renderExam()};
+  $('#e-prev').onclick=()=>go(E.pos-1);$('#e-next').onclick=()=>go(E.pos+1);
+  $('#e-flag').onclick=()=>{E.flag[q.id]=!E.flag[q.id];save();renderExam()};
+  $('#e-pause').onclick=()=>{location.hash='home'};
+  b.querySelectorAll('.grid button').forEach(g=>g.onclick=()=>go(+g.dataset.k));
+  $('#e-submit').onclick=()=>{const left=idx.length-done;$('#e-confirm').innerHTML=`<div class="fb bad" style="margin-top:16px">${left?left+' question'+(left>1?'s are':' is')+' unanswered. ':''}Submit now?<div class="row" style="margin-top:8px"><button class="btn pri sm" id="e-yes">Submit</button><button class="btn sm ghost" id="e-no">Keep going</button></div></div>`;
+    $('#e-yes').onclick=finish;$('#e-no').onclick=()=>$('#e-confirm').innerHTML=''};
+  const clk=()=>{if(!E.timed){$('#e-clock').textContent='';return}const ms=examEnd-Date.now();if(ms<=0){finish();return}
+    const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);$('#e-clock').textContent=`${m}:${String(s).padStart(2,'0')} left`};
+  clk();tick=setInterval(clk,1000)}
+function finish(){clearInterval(tick);const E=ME.data.exam;examEnd=0;
+  let c=0;E.ids.forEach(id=>{const i=idxOf(id);if(i<0)return;const q=Q(i),p=E.ans[id]||[],ok=isRight(q,p);if(ok)c++;if(filled(p))record(q,ok)});
+  const h={at:Date.now(),ids:E.ids,ans:E.ans,correct:c,pct:Math.round(c/E.ids.length*100),settings:E.settings};
+  ME.data.history.unshift(h);ME.data.history=ME.data.history.slice(0,25);ME.data.exam=null;save(true);REV=0;location.hash='review';if(view()==='review')show()}
 
-/* ---------- KEY ---------- */
+/* ================= REVIEW ================= */
+let showAll=false;
+function renderReview(){const b=$('#r-body'),h=ME.data.history[REV];if(!h){location.hash='home';return}
+  const rows=h.ids.map((id,k)=>{const i=idxOf(id);if(i<0)return null;const q=Q(i),p=h.ans[id]||[];return {i,k,q,p,ok:isRight(q,p)}}).filter(Boolean);
+  const wrong=rows.filter(r=>!r.ok),list=showAll?rows:wrong;
+  b.innerHTML=`<div class="card"><div class="row" style="align-items:flex-end;gap:20px"><p class="big" style="margin:0">${h.pct}%</p><p style="margin:0">${h.correct} of ${h.ids.length} correct · ${esc(fmtDate(h.at))}${rows.some(r=>r.ok!==undefined)&&rows.filter(r=>r.ok).length!==h.correct?' · rescored against the current key: '+rows.filter(r=>r.ok).length:''}</p></div>
+    <div class="grid">${rows.map(r=>`<button data-k="${r.k}" class="${r.ok?'r':'w'}" aria-label="Question ${r.k+1} ${r.ok?'correct':'wrong'}">${r.k+1}</button>`).join('')}</div>
+    <div class="row" style="margin-top:16px"><button class="btn teal" id="r-retake">Retake these ${h.ids.length}</button>${wrong.length?`<button class="btn" id="r-wrong">Retake only the ${wrong.length} wrong</button>`:''}<button class="btn ghost" id="r-all">${showAll?'Show wrong only':'Show all answers'}</button><button class="btn ghost" id="r-home">Home</button></div></div>
+    <h2 style="margin:24px 0 12px">${showAll?'All questions':wrong.length?'Questions you missed':'Nothing missed. Perfect score.'}</h2>
+    <ol class="klist">${list.map(r=>`<li class="kitem" id="er-${r.k}"><div class="meta"><span>Exam Q${r.k+1} · bank #${r.i+1}</span>${typeTag(r.q)}${valTag(r.q)}${filled(r.p)?'':'<span class="tag bad">Not answered</span>'}</div>
+      <p class="q">${esc(r.q.question)}</p>${optList(r.q,'er'+r.k,r.p,true,true)}${r.q.note?`<p class="note">${esc(r.q.note)}</p>`:''}${VAL[r.q.id]&&VAL[r.q.id].why?`<p class="note">${esc(VAL[r.q.id].why)}</p>`:''}
+      ${editBtn(r.i,'sm ghost')}</li>`).join('')}</ol>`;
+  $('#r-retake').onclick=()=>startExam(h.ids,h.settings);
+  if($('#r-wrong'))$('#r-wrong').onclick=()=>startExam(wrong.map(r=>r.q.id),{...h.settings,n:wrong.length,min:h.settings&&h.settings.min?Math.max(1,Math.round(h.settings.min*wrong.length/h.ids.length)):0});
+  $('#r-all').onclick=()=>{showAll=!showAll;renderReview()};$('#r-home').onclick=()=>{location.hash='home'};
+  b.querySelectorAll('.grid button').forEach(g=>g.onclick=()=>{const t=document.getElementById('er-'+g.dataset.k);if(t)t.scrollIntoView({behavior:'smooth'})})}
+
+/* ================= KEY (gab) ================= */
+let bulkDirty=false;
 function renderKey(){const term=$('#k-q').value.trim().toLowerCase(),set=$('#k-set').value,inline=$('#k-inline').checked;
   const l=BASE.map((b,i)=>i).filter(i=>{if(!inSet(i,set))return false;if(!term)return true;const q=Q(i);
-    return (q.question+' '+q.options.map(o=>o.text).join(' ')).toLowerCase().includes(term)});
-  $('#k-count').textContent=`Showing ${l.length} of ${BASE.length}. Teal options are the current answer key.`;
+    return (q.question+' '+(q.options||[]).map(o=>o.text).join(' ')+' '+(q.pairs||[]).map(p=>p.target+' '+p.item).join(' ')).toLowerCase().includes(term)});
+  $('#k-count').textContent=`Showing ${l.length} of ${BASE.length}. Teal options are the current answer key. Changes apply for everyone right away.`;
   $('#k-list').className='klist'+(inline?' inline':'');
-  $('#k-list').innerHTML=l.length?l.map(i=>{const q=Q(i),v=VAL[q.id];return `<li class="kitem" data-i="${i}"><div class="meta"><b style="color:var(--ink)">#${i+1}</b><span>page ${q.pages.join(', ')}</span>${typeTag(q)}${valTag(q)}<span class="saving" data-s="${i}"></span></div>
+  $('#k-list').innerHTML=l.length?l.map(i=>{const q=Q(i),v=VAL[q.id];const unused=q.type==='match'?q.items.filter(it=>!q.pairs.some(p=>p.item===it)):[];
+    return `<li class="kitem"><div class="meta"><b style="color:var(--ink)">#${i+1}</b><span>page ${q.pages.join(', ')}</span>${typeTag(q)}${valTag(q)}<span class="saving" data-s="${i}"></span></div>
     <p class="q">${esc(q.question)}</p>
-    ${q.type==='match'?`<ul class="chips">${q.pairs.map(pr=>`<li style="width:100%"><span class="chip on" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><span>${esc(pr.target)}</span><b style="flex:auto">→ ${esc(pr.item)}</b></span></li>`).join('')}</ul>${q.items.filter(it=>!q.pairs.some(p=>p.item===it)).length?`<p class="note" style="margin:6px 0 0">Not used: ${esc(q.items.filter(it=>!q.pairs.some(p=>p.item===it)).join(', '))}</p>`:''}`:''}
-    <ul class="chips">${q.options.map(o=>`<li style="width:100%"><button class="chip ${q.answer.includes(o.key)?'on':''}" data-i="${i}" data-k="${esc(o.key)}" ${inline?'':'tabindex="-1"'}><b>${esc(o.key)}</b><span>${esc(o.text)}</span></button></li>`).join('')}</ul>
+    ${q.type==='match'?`<ul class="chips">${q.pairs.map(pr=>`<li style="width:100%"><span class="chip on" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><span>${esc(pr.target)}</span><b>→ ${esc(pr.item)}</b></span></li>`).join('')}</ul>${unused.length?`<p class="note" style="margin:6px 0 0">Not used: ${esc(unused.join(', '))}</p>`:''}`:
+    `<ul class="chips">${q.options.map(o=>`<li style="width:100%"><button class="chip ${q.answer.includes(o.key)?'on':''}" data-i="${i}" data-k="${esc(o.key)}" ${inline?'':'tabindex="-1"'}><b>${esc(o.key)}</b><span>${esc(o.text)}</span></button></li>`).join('')}</ul>`}
     ${q.note?`<p class="note" style="margin:8px 0 0">${esc(q.note)}</p>`:''}
     ${v&&v.why?`<p class="note" style="margin:8px 0 0">Validation: ${esc(v.why)}</p>`:''}
-    <div class="row" style="margin-top:10px"><button class="btn sm ghost" data-edit="${i}">Edit question</button>${v&&v.status==='disputed'&&v.suggest&&!sameSet(sortL(v.suggest),sortL(q.answer))?`<button class="btn sm teal" data-apply="${i}">Use suggested ${esc(v.suggest.join(', '))}</button>`:''}${q.edited?`<button class="btn sm ghost" data-undo="${i}">Reset to screenshot</button>`:''}</div></li>`}).join(''):'<li class="empty">Nothing matches.</li>'}
-let bulkDirty=false;
-function fillBulk(){bulkDirty=false;$('#k-bulk').value=BASE.map((b,i)=>b.type==='match'?null:`${i+1} = ${sortL(Q(i).answer).join(',')}`).filter(Boolean).join('\n');$('#k-bulkmsg').textContent=''}
-$('#k-list').addEventListener('click',async ev=>{const t=ev.target.closest('button');if(!t)return;
-  if(t.dataset.edit!=null){openEditor(+t.dataset.edit);return}
-  if(t.dataset.undo!=null){await saveEdit(+t.dataset.undo,null);return}
-  if(t.dataset.apply!=null){const i=+t.dataset.apply;await saveEdit(i,{answer:sortL(VAL[BASE[i].id].suggest)});return}
+    <div class="row" style="margin-top:10px"><button class="btn sm ghost" data-edit="${i}">Edit question</button>${v&&v.status==='disputed'&&v.suggest&&q.type!=='match'&&!sameSet(sortL(v.suggest),sortL(q.answer))?`<button class="btn sm teal" data-apply="${i}">Use suggested ${esc(v.suggest.join(', '))}</button>`:''}${q.edited?`<button class="btn sm ghost" data-undo="${i}">Reset to screenshot</button>`:''}</div></li>`}).join(''):'<li class="empty">Nothing matches.</li>'}
+function fillBulk(){bulkDirty=false;$('#k-bulk').value=BASE.map((b,i)=>b.type==='match'?null:`${i+1} = ${sortL(Q(i).answer).join(',')}`).filter(Boolean).join('\n')}
+$('#k-list').addEventListener('click',async ev=>{const t=ev.target.closest('button');if(!t||!isGab())return;
+  if(t.dataset.undo!=null){await saveEdit(+t.dataset.undo,null).catch(()=>{});return}
+  if(t.dataset.apply!=null){const i=+t.dataset.apply;await saveEdit(i,{answer:sortL(VAL[BASE[i].id].suggest)}).catch(()=>{});return}
   if(t.classList.contains('chip')&&t.dataset.k&&$('#k-inline').checked){const i=+t.dataset.i,q=Q(i),k=t.dataset.k;let a=[...q.answer];
     if(q.choose===1)a=[k];else a=a.includes(k)?a.filter(x=>x!==k):[...a,k];
-    const s=document.querySelector(`[data-s="${i}"]`);if(s)s.textContent='Saving…';await saveEdit(i,{answer:sortL(a)})}});
-
-/* ---------- edits storage ---------- */
-async function saveEdit(i,patch){const b=BASE[i];let next=null;
+    if(!a.length)return;const s=document.querySelector(`[data-s="${i}"]`);if(s)s.textContent='Saving…';await saveEdit(i,{answer:sortL(a)}).catch(()=>{})}});
+async function saveEdit(i,patch){if(!isGab())throw new Error('not allowed');const b=BASE[i];let next=null;
   if(patch){const cur=EDITS[b.id]||{};next={...cur,...patch,at:new Date().toISOString()};
-    // drop fields equal to original
     if(next.answer&&sameSet(sortL(next.answer),sortL(b.answer)))delete next.answer;
     if(next.question===b.question)delete next.question;
     if(next.note===(b.note||''))delete next.note;
-    if(next.choose===b.choose)delete next.choose;
-    if(next.options&&JSON.stringify(next.options)===JSON.stringify(b.options))delete next.options;
-    if(next.items&&JSON.stringify(next.items)===JSON.stringify(b.items))delete next.items;
-    if(next.pairs&&JSON.stringify(next.pairs)===JSON.stringify(b.pairs))delete next.pairs;
-    if(b.type==='match')delete next.choose;
+    if(next.choose===b.choose||b.type==='match')delete next.choose;
+    for(const f of ['options','items','pairs'])if(next[f]&&JSON.stringify(next[f])===JSON.stringify(b[f]))delete next[f];
     if(!['answer','question','options','note','choose','items','pairs'].some(k=>k in next))next=null}
   const prev=EDITS[b.id];if(next)EDITS[b.id]=next;else delete EDITS[b.id];refresh();
-  try{if(db){const ref=db.collection('edits').doc(b.id);if(next)await ref.set(next);else await ref.delete()}else LS.set('cmdbdf-edits',EDITS);
-    setSync()}catch(e){if(prev)EDITS[b.id]=prev;else delete EDITS[b.id];refresh();
-    $('#sync').textContent=e&&e.code==='invalid_argument'?'You can view this key but not change it.':'Could not save that change. Try again.';throw e}}
-async function bulkApply(){const lines=$('#k-bulk').value.split('\n');const todo=[];let bad=0;
-  for(const ln of lines){const m=ln.match(/^\s*#?(\d+)\s*[=:]\s*([A-Za-z ,]*)$/);if(!ln.trim())continue;if(!m){bad++;continue}
-    const i=+m[1]-1;if(!BASE[i]||BASE[i].type==='match'){bad++;continue}const q=Q(i);const keys=q.options.map(o=>o.key);
+  try{if(!db)throw {code:'unavailable'};const ref=db.collection('edits').doc(b.id);if(next)await ref.set(next);else await ref.delete()}
+  catch(e){if(prev)EDITS[b.id]=prev;else delete EDITS[b.id];refresh();$('#sync').textContent='Could not save that answer-key change. Try again.';throw e}}
+async function bulkApply(){const todo=[];let bad=0;
+  for(const ln of $('#k-bulk').value.split('\n')){if(!ln.trim())continue;const m=ln.match(/^\s*#?(\d+)\s*[=:]\s*([A-Za-z ,]*)$/);if(!m){bad++;continue}
+    const i=+m[1]-1;if(!BASE[i]||BASE[i].type==='match'){bad++;continue}const q=Q(i),keys=q.options.map(o=>o.key);
     const a=[...new Set(m[2].toUpperCase().split(/[\s,]+/).filter(Boolean))];if(!a.length||a.some(x=>!keys.includes(x))){bad++;continue}
     if(!sameSet(sortL(a),sortL(q.answer)))todo.push([i,sortL(a)])}
   $('#k-bulkmsg').textContent=`Saving ${todo.length} change${todo.length===1?'':'s'}…`;let ok=0;
   for(const [i,a] of todo){try{await saveEdit(i,{answer:a});ok++}catch(e){}}
-  bulkDirty=false;fillBulk();$('#k-bulkmsg').textContent=`Saved ${ok} change${ok===1?'':'s'}.${bad?` ${bad} line${bad===1?' was':'s were'} skipped (bad number or letters).`:''}`}
-$('#k-apply').onclick=bulkApply;$('#k-bulk').addEventListener('input',()=>{bulkDirty=true});$('#k-refill').onclick=fillBulk;
+  fillBulk();$('#k-bulkmsg').textContent=`Saved ${ok} change${ok===1?'':'s'}.${bad?` ${bad} line${bad===1?' was':'s were'} skipped (bad number or letters).`:''}`}
+$('#k-apply').onclick=bulkApply;$('#k-refill').onclick=fillBulk;$('#k-bulk').addEventListener('input',()=>{bulkDirty=true});
 $('#k-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#k-bulk').value);$('#k-bulkmsg').textContent='Copied.'}catch(e){$('#k-bulkmsg').textContent='Copy was blocked; select the text and copy it.'}};
+['#k-q','#k-set','#k-inline'].forEach(s=>$(s).addEventListener('input',renderKey));
 
 /* ---------- editor dialog ---------- */
 let D=null;
-function openEditor(i){const q=Q(i),b=BASE[i];const mt=b.type==='match';D={i,mt,options:q.options.map(o=>({...o})),answer:[...q.answer],pairs:mt?q.pairs.map(p=>({...p})):[]};
+function openEditor(i){const q=Q(i),b=BASE[i];const mt=b.type==='match';D={i,mt,options:(q.options||[]).map(o=>({...o})),answer:[...q.answer],pairs:mt?q.pairs.map(p=>({...p})):[]};
   $('#d-mwrap').classList.toggle('hide',!mt);$('#d-cwrap').classList.toggle('hide',mt);$('#d-chwrap').classList.toggle('hide',mt);if(mt){$('#d-items').value=q.items.join('\n');drawPairs()}
   $('#d-title').textContent=`Edit question #${i+1}`;$('#d-q').value=q.question;$('#d-note').value=q.note||'';$('#d-choose').value=String(q.choose);
   $('#d-orig').textContent=`${mt?'Matching question':'Screenshot key: '+(sortL(b.answer).join(', ')||'none')} · page ${b.pages.join(', ')}${q.edited?' · currently edited':''}`;$('#d-msg').textContent='';
-  $('#d-reset').disabled=!q.edited||!canWrite;$('#d-save').disabled=!canWrite;drawOpts();$('#dlg').showModal()}
+  $('#d-reset').disabled=!q.edited;if(!mt)drawOpts();$('#dlg').showModal()}
 function itemsList(){return [...new Set($('#d-items').value.split('\n').map(x=>x.trim()).filter(Boolean))]}
 function drawPairs(){const its=itemsList();$('#d-pairs').innerHTML=D.pairs.map((p,k)=>`<div class="oedit" style="grid-template-columns:minmax(0,1fr) minmax(0,220px) auto"><input type="text" data-pt="${k}" value="${esc(p.target)}" aria-label="Description ${k+1}"><select data-pi="${k}" aria-label="Correct item ${k+1}"><option value="">Choose…</option>${its.map(it=>`<option ${it===p.item?'selected':''}>${esc(it)}</option>`).join('')}</select><button type="button" class="btn sm ghost x" data-px="${k}">Remove</button></div>`).join('')}
 $('#d-items').addEventListener('change',drawPairs);
@@ -379,46 +523,42 @@ $('#d-save').onclick=async()=>{
   if(D.mt){const its=itemsList();const pairs=D.pairs.map(p=>({target:p.target.trim(),item:p.item}));
     if(!pairs.length||pairs.some(p=>!p.target||!p.item||!its.includes(p.item))){$('#d-msg').textContent='Every description needs text and an item from the list.';return}
     try{$('#d-msg').textContent='Saving…';await saveEdit(D.i,{question:$('#d-q').value.trim(),items:its,pairs,note:$('#d-note').value.trim()});$('#dlg').close()}catch(e){$('#d-msg').textContent='Could not save. Try again.'}return}
-  const choose=+$('#d-choose').value;
   if(!D.answer.length){$('#d-msg').textContent='Tick at least one correct option.';return}
   if(D.options.some(o=>!o.text.trim())){$('#d-msg').textContent='Fill in or remove empty options.';return}
-  if(D.answer.length!==choose)$('#d-choose').value=String(Math.min(3,D.answer.length));
-  try{$('#d-msg').textContent='Saving…';await saveEdit(D.i,{question:$('#d-q').value.trim(),options:D.options.map(o=>({key:o.key,text:o.text.trim()})),answer:sortL(D.answer),choose:+$('#d-choose').value,note:$('#d-note').value.trim()});$('#dlg').close()}
+  try{$('#d-msg').textContent='Saving…';await saveEdit(D.i,{question:$('#d-q').value.trim(),options:D.options.map(o=>({key:o.key,text:o.text.trim()})),answer:sortL(D.answer),choose:Math.min(3,D.answer.length),note:$('#d-note').value.trim()});$('#dlg').close()}
   catch(e){$('#d-msg').textContent='Could not save. Try again.'}};
 
-/* ---------- routing / refresh ---------- */
-const VIEWS=['practice','exam','key'];
-function view(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:'practice'}
-function show(){const v=view();VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
+/* ================= ROUTING ================= */
+const VIEWS=['login','home','practice','exam','review','key'];
+function view(){const h=location.hash.slice(1);if(!ME)return 'login';if(h==='key'&&!isGab())return 'home';return VIEWS.includes(h)&&h!=='login'?h:'home'}
+function show(){const v=view();if(v!=='exam')leaveExam();
+  VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.view===v));
-  if(v==='exam')renderExam();else clearInterval(tick);if(v==='key'){renderKey();if(!bulkDirty)fillBulk()}}
+  if(!BASE.length)return;
+  if(v==='login')renderLogin();else if(v==='home')renderHome();else if(v==='practice'){if(!P.list.length)buildPractice();else renderPractice()}
+  else if(v==='exam')renderExam();else if(v==='review')renderReview();else if(v==='key'){renderKey();if(!bulkDirty)fillBulk()}
+  save(true)}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{location.hash=t.dataset.view});
 addEventListener('hashchange',show);
-function refresh(){renderStats();if(!bulkDirty)fillBulk();const v=view();if(v==='practice')renderPractice();else if(v==='key')renderKey();else if(E&&E.state==='done')renderExam()}
-function setSync(){const n=Object.keys(EDITS).length;$('#sync').textContent=db?`Answer key edits are saved to this page${n?` (${n} so far)`:''} and stay when you come back.`:'Edits are saved in this browser only.'}
-['#p-type','#p-set','#p-order'].forEach(s=>$(s).addEventListener('change',()=>buildPractice(false)));
-$('#p-resetstats').onclick=()=>{if($('#p-resetstats').dataset.c){stats={};LS.set('cmdbdf-stats',stats);$('#p-resetstats').textContent='Reset my progress';delete $('#p-resetstats').dataset.c;renderStats();buildPractice(false)}else{$('#p-resetstats').dataset.c=1;$('#p-resetstats').textContent='Click again to confirm'}};
-['#k-q','#k-set','#k-inline'].forEach(s=>$(s).addEventListener('input',renderKey));
+function refresh(){renderStats();if(isGab()&&!bulkDirty)fillBulk();const v=view();
+  if(v==='practice'&&P.list.length&&!P.checked)renderPractice();else if(v==='key')renderKey();else if(v==='review')renderReview();else if(v==='home')renderHome()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ME){syncLeft();flush()}});
 
-/* ---------- boot ---------- */
+/* ================= BOOT ================= */
 (async()=>{
   try{const r=await fetch('bank.json');BASE=await r.json()}catch(e){$('#stats').textContent='The question bank could not be loaded.';return}
-  // duplicate detection
   BASE.forEach(b=>{b.choose=b.choose||(b.answer.length>1?b.answer.length:1);b.note=b.note||'';b.pages=b.pages||[b.page]});
-  EDITS=LS.get('cmdbdf-edits',{});
-  const pf=LS.get('cmdbdf-pf',null);if(pf){$('#p-type').value=pf.type;$('#p-set').value=pf.set;$('#p-order').value=pf.ord}
-  buildPractice(false);const pp=LS.get('cmdbdf-ppos',null);if(pp){const i=BASE.findIndex(b=>b.id===pp.id),k=P.list.indexOf(i);if(k>=0){P.pos=k;renderPractice()}}
-  show();renderStats();setSync();
+  renderStats();$('#sync').textContent='Connecting…';show();
   try{db=await claude.use('db')}catch(e){db=null}
-  if(!db){setSync();return}
-  try{const u=await claude.use('user');if(u&&u.can){const w=await u.can('data.write');if(w===false)canWrite=false}}catch(e){}
-  const local=EDITS;EDITS={};
-  const timer=setTimeout(()=>{$('#sync').textContent='Saved edits can’t be reached yet; showing the screenshot key.'},10000);
-  db.collection('edits').onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(timer);EDITS={};s.docs.forEach(d=>{if(BASE.some(b=>b.id===d.id))EDITS[d.id]=d.data()});
-    if(!s.metadata.fromCache&&s.empty&&Object.keys(local).length&&canWrite){Object.entries(local).forEach(([id,e])=>{db.collection('edits').doc(id).set(e).catch(()=>{})})}
-    setSync();refresh();if(!canWrite)$('#sync').textContent='You can view this key; only editors can change it.'},
-    e=>{clearTimeout(timer);$('#sync').textContent='Saved edits could not be loaded; showing the screenshot key.'});
-  db.collection('validation').onSnapshot(s=>{VAL={};s.docs.forEach(d=>{VAL[d.id]=d.data()});refresh()},()=>{});
+  try{user=await claude.use('user')}catch(e){user=null}
+  if(user){try{owner=!!(await user.isOwner());uid=await user.id()}catch(e){}}
+  if(db&&uid){mode='db';$('#sync').textContent=''}
+  else goLocal('You are not signed in to Claude here, so your progress is saved in this browser only.');
+  show();
+  if(db){
+    db.collection('edits').onSnapshot(s=>{EDITS={};s.docs.forEach(d=>{if(idxOf(d.id)>=0)EDITS[d.id]=d.data()});refresh()},()=>{});
+    db.collection('validation').onSnapshot(s=>{VAL={};s.docs.forEach(d=>{VAL[d.id]=d.data()});refresh()},()=>{});
+  }
 })();
 }
 </script>
