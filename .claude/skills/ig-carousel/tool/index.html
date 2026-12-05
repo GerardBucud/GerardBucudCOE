@@ -9499,14 +9499,20 @@ async function restoreBoard(file) {
   if (!B || B.kind !== "carousel-artboard-backup" || !Array.isArray(B.posts)) { bkMsg("That zip isn't a board backup."); return; }
   const files = zip.file(/^assets\/[0-9a-f]{32}\.[a-z0-9]+$/), np = B.posts.length, nph = Object.keys(B.photos || {}).length;
   if (!confirm(`Restore ${np} post${np === 1 ? "" : "s"}, ${nph} photo${nph === 1 ? "" : "s"} and ${Object.keys(B.stickers || {}).length} stickers onto this board? Posts with the same id are replaced.`)) { bkMsg(""); return; }
-  const map = {}; let n = 0, failed = 0;
+  const map = {}, MAP_PATH = "settings/restore"; let n = 0, failed = 0, done = {}, unsaved = 0, nUp = 0;
+  try { const m = await S.db.doc(MAP_PATH).get(); if (m.exists && m.data() && m.data().map) done = m.data().map; } catch (e) {}
+  const has = async id => { try { const r = await fetch(assetUrl(id)); try { r.body && r.body.cancel(); } catch (e) {} return r.ok; } catch (e) { return false; } };
+  const saveMap = () => S.db.doc(MAP_PATH).set({ map: done, updatedAt: Date.now() }).catch(e => console.warn("restore map", e));
   for (const f of files) {
     const base = f.name.slice(7), old = base.slice(0, 32), ext = base.slice(33);
     bkMsg(`Photos ${++n}/${files.length}`);
-    try { const r = await fetch(assetUrl(old)); if (r.ok) { try { r.body && r.body.cancel(); } catch (e) {} continue; } } catch (e) {}   /* this board has it already */
-    try { const blob = await f.async("blob"), up = await S.assets.upload(new File([blob], base, { type: BK_TYPE[ext] || "application/octet-stream" })); if (up && up.id) map[old] = up.id; else failed++; }
+    if (done[old] && await has(done[old])) { map[old] = done[old]; continue; }   /* uploaded by an earlier run of this restore */
+    if (await has(old)) continue;   /* this board has it already */
+    try { const blob = await f.async("blob"), up = await S.assets.upload(new File([blob], base, { type: BK_TYPE[ext] || "application/octet-stream" }));
+      if (up && up.id) { map[old] = done[old] = up.id; nUp++; if (++unsaved >= 10) { unsaved = 0; await saveMap(); } } else failed++; }
     catch (e) { failed++; console.warn("restore upload", base, e); }
   }
+  if (unsaved) await saveMap();
   const writes = [];
   const folders = [...new Set([...(S.folders || []), ...((B.folders) || [])])];
   writes.push([LIB_PATH, { folders, updatedAt: Date.now() }]);
@@ -9522,7 +9528,7 @@ async function restoreBoard(file) {
     bkMsg(`Saving ${Math.min(k + 4, writes.length)}/${writes.length}`);
     await Promise.all(writes.slice(k, k + 4).map(([path, data]) => S.db.doc(path).set(data).then(() => w++, e => { bad++; console.warn("restore write", path, e); })));
   }
-  bkMsg(`Restored ${np} posts and ${Object.keys(map).length} new uploads.${failed ? ` ${failed} file${failed === 1 ? "" : "s"} couldn't be uploaded.` : ""}${bad ? ` ${bad} item${bad === 1 ? "" : "s"} couldn't be saved: run the restore again to retry.` : ""}`);
+  bkMsg(`Restored ${np} posts; ${nUp} photo${nUp === 1 ? "" : "s"} uploaded, ${files.length - nUp - failed} already there.${failed ? ` ${failed} file${failed === 1 ? "" : "s"} couldn't be uploaded.` : ""}${bad ? ` ${bad} item${bad === 1 ? "" : "s"} couldn't be saved: run the restore again to retry.` : ""}`);
   if (!S.pid && B.posts[0]) selectPost(B.posts[0].id);
 }
 $("#bkSave").addEventListener("click", async () => { if (bkBusy) return; bkBusy = true; $("#bkSave").disabled = $("#bkLoad").disabled = true; try { await backupBoard(); } catch (e) { console.warn(e); bkMsg("The backup stopped: " + (e && e.message || e)); } finally { bkBusy = false; $("#bkSave").disabled = $("#bkLoad").disabled = false; } });
