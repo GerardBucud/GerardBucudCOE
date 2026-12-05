@@ -1365,6 +1365,15 @@ details.gsec[open]{padding-bottom:14px}
     <div id="keysList"></div>
     <div class="actions"><button type="button" class="btn ghost sm" id="keysReset" hidden>Reset all to the defaults</button></div></div>
 </dialog>
+<dialog id="bkDlg" aria-labelledby="bkTitle">
+  <div class="dlg-h"><h3 id="bkTitle">Back up or restore</h3><span class="grow"></span>
+    <button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dlg-b"><p class="hint" style="margin:0 0 8px"><b>Download a backup</b> saves one zip with every post, slide, version, PDF guide, photo, video, sticker and folder on this board.
+    <b>Restore a backup</b> reads such a zip on any board, a copy of this board hosted elsewhere too: photos the board doesn't have are uploaded and the posts point at them. Posts with the same id are replaced. Big backups go best on a computer.</p>
+    <p id="bkMsg" class="hint" style="margin:0 0 8px;min-height:1.3em" aria-live="polite"></p>
+    <div class="actions"><button type="button" class="btn primary sm" id="bkSave">Download a backup</button><button type="button" class="btn ghost sm" id="bkLoad">Restore a backup…</button>
+      <input type="file" id="bkFile" accept=".zip,application/zip" hidden></div></div>
+</dialog>
 
 <dialog id="dupDlg" aria-labelledby="dupTitle">
   <div class="dlg-h"><h3 id="dupTitle">Duplicate slide</h3><span class="grow"></span>
@@ -9446,6 +9455,81 @@ document.addEventListener("keydown", e => {
   e.preventDefault(); const o = order(), all = o.every(id => S.folded.has(id)); o.forEach(id => setFold(id, !all)); saveFolds();
   toast(all ? "All slides open" : "All slides folded");
 });
+/* ⓘ → Back up or restore. A backup is one zip: backup.json (every post with its slides and PDF guide, the photo records, My stickers,
+   the folders) and assets/<id>.<ext> (the photos and videos as uploaded). Restoring reads it on any board: a file the board can't
+   already serve is uploaded, and its new id replaces the old one everywhere (photo records, slides, stickers, guides) */
+const HEX32 = /^[0-9a-f]{32}$/;
+const BK_EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/gif": "gif", "image/svg+xml": "svg", "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "video/x-m4v": "m4v", "application/pdf": "pdf" };
+const BK_TYPE = Object.fromEntries(Object.entries(BK_EXT).map(([t, e]) => [e, t]));
+const bkIds = (v, out) => { if (typeof v === "string") { if (HEX32.test(v)) out.add(v); } else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { if (HEX32.test(k)) out.add(k); bkIds(x, out); } return out; };
+const bkMap = (v, m) => typeof v === "string" ? (m[v] || v) : Array.isArray(v) ? v.map(x => bkMap(x, m)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [m[k] || k, bkMap(x, m)])) : v;
+const bkMsg = t => { $("#bkMsg").textContent = t; };
+let bkBusy = false;
+function openBackup() { if (!bkBusy) bkMsg(S.db ? "" : "Backups work when the board is opened in Claude."); $("#bkDlg").showModal(); }
+async function backupBoard() {
+  if (!S.db || !window.JSZip) { bkMsg("Backups work when the board is opened in Claude."); return; }
+  const B = { kind: "carousel-artboard-backup", version: 1, at: Date.now(), posts: [], photos: {}, stickers: {}, folders: clone(S.folders || []) };
+  let i = 0;
+  for (const p of S.posts) {
+    bkMsg(`Reading posts ${++i}/${S.posts.length}`);
+    const snap = await S.db.collection(`posts/${p.id}/slides`).get(), slides = {};
+    for (const d of snap.docs) { const v = d.data(); if (v) slides[d.id] = v; }
+    let guide = null; try { const g = await S.db.doc(`posts/${p.id}/guide/main`).get(); if (g.exists) guide = g.data(); } catch (e) {}
+    B.posts.push({ id: p.id, data: clone(p.data), slides, ...(guide ? { guide } : {}) });
+  }
+  for (const [id, v] of S.photos) B.photos[id] = clone(v);
+  for (const [id, v] of S.mine) B.stickers[id] = clone(v);
+  const zip = new window.JSZip(), ids = [...bkIds(B, new Set())]; let n = 0, got = 0;
+  for (const id of ids) {
+    bkMsg(`Getting photos ${++n}/${ids.length}`);
+    try { const r = await fetch(assetUrl(id)); if (!r.ok) continue; const b = await r.blob(); zip.file(`assets/${id}.${BK_EXT[String(b.type).split(";")[0]] || "bin"}`, b); got++; } catch (e) {}
+  }
+  zip.file("backup.json", JSON.stringify(B));
+  bkMsg("Zipping…");
+  const blob = await zip.generateAsync({ type: "blob" }), d = new Date(), day = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  bkMsg(`${B.posts.length} posts, ${got} photos and videos, ${Object.keys(B.stickers).length} stickers in the backup.`);
+  await offer(`carousel-backup-${day}.zip`, blob);
+}
+async function restoreBoard(file) {
+  if (!S.db || !S.assets || !window.JSZip) { bkMsg("Restoring works when the board is opened in Claude."); return; }
+  bkMsg("Opening the backup…");
+  const zip = await window.JSZip.loadAsync(file), j = zip.file("backup.json");
+  if (!j) { bkMsg("That zip isn't a board backup (it has no backup.json)."); return; }
+  const B = JSON.parse(await j.async("string"));
+  if (!B || B.kind !== "carousel-artboard-backup" || !Array.isArray(B.posts)) { bkMsg("That zip isn't a board backup."); return; }
+  const files = zip.file(/^assets\/[0-9a-f]{32}\.[a-z0-9]+$/), np = B.posts.length, nph = Object.keys(B.photos || {}).length;
+  if (!confirm(`Restore ${np} post${np === 1 ? "" : "s"}, ${nph} photo${nph === 1 ? "" : "s"} and ${Object.keys(B.stickers || {}).length} stickers onto this board? Posts with the same id are replaced.`)) { bkMsg(""); return; }
+  const map = {}; let n = 0, failed = 0;
+  for (const f of files) {
+    const base = f.name.slice(7), old = base.slice(0, 32), ext = base.slice(33);
+    bkMsg(`Photos ${++n}/${files.length}`);
+    try { const r = await fetch(assetUrl(old)); if (r.ok) { try { r.body && r.body.cancel(); } catch (e) {} continue; } } catch (e) {}   /* this board has it already */
+    try { const blob = await f.async("blob"), up = await S.assets.upload(new File([blob], base, { type: BK_TYPE[ext] || "application/octet-stream" })); if (up && up.id) map[old] = up.id; else failed++; }
+    catch (e) { failed++; console.warn("restore upload", base, e); }
+  }
+  const writes = [];
+  const folders = [...new Set([...(S.folders || []), ...((B.folders) || [])])];
+  writes.push([LIB_PATH, { folders, updatedAt: Date.now() }]);
+  for (const [id, v] of Object.entries(B.photos || {})) writes.push([photoPath(map[id] || id), bkMap(v, map)]);
+  for (const [id, v] of Object.entries(B.stickers || {})) writes.push([mineDocPath(id), bkMap(v, map)]);
+  for (const p of B.posts) {
+    writes.push([`posts/${p.id}`, bkMap(p.data, map)]);
+    for (const [sid, v] of Object.entries(p.slides || {})) writes.push([`posts/${p.id}/slides/${sid}`, bkMap(v, map)]);
+    if (p.guide) writes.push([`posts/${p.id}/guide/main`, bkMap(p.guide, map)]);
+  }
+  let w = 0, bad = 0;
+  for (let k = 0; k < writes.length; k += 4) {
+    bkMsg(`Saving ${Math.min(k + 4, writes.length)}/${writes.length}`);
+    await Promise.all(writes.slice(k, k + 4).map(([path, data]) => S.db.doc(path).set(data).then(() => w++, e => { bad++; console.warn("restore write", path, e); })));
+  }
+  bkMsg(`Restored ${np} posts and ${Object.keys(map).length} new uploads.${failed ? ` ${failed} file${failed === 1 ? "" : "s"} couldn't be uploaded.` : ""}${bad ? ` ${bad} item${bad === 1 ? "" : "s"} couldn't be saved: run the restore again to retry.` : ""}`);
+  if (!S.pid && B.posts[0]) selectPost(B.posts[0].id);
+}
+$("#bkSave").addEventListener("click", async () => { if (bkBusy) return; bkBusy = true; $("#bkSave").disabled = $("#bkLoad").disabled = true; try { await backupBoard(); } catch (e) { console.warn(e); bkMsg("The backup stopped: " + (e && e.message || e)); } finally { bkBusy = false; $("#bkSave").disabled = $("#bkLoad").disabled = false; } });
+$("#bkLoad").addEventListener("click", () => { if (!bkBusy) $("#bkFile").click(); });
+$("#bkFile").addEventListener("change", async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f || bkBusy) return; bkBusy = true; $("#bkSave").disabled = $("#bkLoad").disabled = true;
+  try { await restoreBoard(f); } catch (err) { console.warn(err); bkMsg("The restore stopped: " + (err && err.message || err)); } finally { bkBusy = false; $("#bkSave").disabled = $("#bkLoad").disabled = false; } });
+$("#bkDlg").addEventListener("cancel", e => { if (bkBusy) e.preventDefault(); });
 /* ⓘ in the header: Help (a quick read of the board) and Keyboard shortcuts (each can be changed: Change, then press the new keys) */
 let keyRec = null;
 function renderKeys() {
@@ -9474,8 +9558,8 @@ document.addEventListener("keydown", e => {   /* recording a new shortcut: the n
   if (c === keyDef(id)) delete KEYMAP[id]; else KEYMAP[id] = c;
   saveKeys(); keyRec = null; renderKeys(); renderArr();
 }, true);
-$("#infoBtn").addEventListener("click", () => openMenuUnder($("#infoBtn"), `<button type="button" class="mitem" data-info="help">Help<small>A quick read of the artboard</small></button><button type="button" class="mitem" data-info="keys">Keyboard shortcuts<small>See them all, and change them</small></button>`, "dlmenu infomenu"));
-document.addEventListener("click", e => { const b = e.target.closest("[data-info]"); if (!b) return; closeMenus(); if (b.dataset.info === "help") $("#helpDlg").showModal(); else openKeys(); });
+$("#infoBtn").addEventListener("click", () => openMenuUnder($("#infoBtn"), `<button type="button" class="mitem" data-info="help">Help<small>A quick read of the artboard</small></button><button type="button" class="mitem" data-info="keys">Keyboard shortcuts<small>See them all, and change them</small></button><button type="button" class="mitem" data-info="backup">Back up or restore<small>Everything on the board in one zip, or bring one back</small></button>`, "dlmenu infomenu"));
+document.addEventListener("click", e => { const b = e.target.closest("[data-info]"); if (!b) return; closeMenus(); if (b.dataset.info === "help") $("#helpDlg").showModal(); else if (b.dataset.info === "backup") openBackup(); else openKeys(); });
 document.addEventListener("keydown", e => {
   if (!$("#focusDlg").open || $("#mkDlg").open || $("#stickDlg").open || $("#qDlg").open || keyRec) return;
   if (keyIs(e, "quick")) { e.preventDefault(); openQuick(); return; }   /* works while typing too */
@@ -10711,7 +10795,7 @@ $("#postsDlg").addEventListener("click", async e => {
   toast(`“${(name && name.title) || "Post"}” deleted. Its photos stay in your library`);
 });
 function renderEmpty() {
-  $("#main").innerHTML = `<div class="empty"><h2>No posts yet</h2><p>Start one here, or ask Claude to set up your next carousel.</p><p><button class="btn primary" data-newpost="blank">Start a post</button></p></div>`;
+  $("#main").innerHTML = `<div class="empty"><h2>No posts yet</h2><p>Start one here, or ask Claude to set up your next carousel.</p><p><button class="btn primary" data-newpost="blank">Start a post</button> <button class="btn ghost" data-info="backup">Restore a backup</button></p></div>`;
   renderMeta(); updateApplyAll();
 }
 /* the sticky top bar's height, so a pinned slide (phones) sits just under it */
